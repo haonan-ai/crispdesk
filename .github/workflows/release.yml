@@ -24,9 +24,10 @@ jobs:
         run: |
           ruff check src tests scripts
           python -W error -m unittest discover -s tests -v
-      - name: Build release artifacts (.pyz, wheel, sdist, SHA256SUMS)
+      - name: Build release artifacts (.pyz, .deb, wheel, sdist, SHA256SUMS)
         run: |
           python scripts/build_zipapp.py
+          python scripts/build_deb.py
           python -m build
           (cd dist && sha256sum crispdesk* > SHA256SUMS.txt)
           ls -lh dist/

@@ -72,6 +72,9 @@ class DisplaySnapshot:
     vscode_argv_text: str = ""
     vscode_has_wayland: bool = False
     installed_apps: list[DesktopAppInfo] = field(default_factory=list)
+    flags_conf_files: dict[str, str] = field(default_factory=dict)  # Arch/CachyOS ~/.config/*-flags.conf
+    hyprland_conf_text: str = ""
+    kwinrc_text: str = ""
     flatpak_installed: bool = False
     flatpak_has_fontconfig_ro: bool = False
     home_dir: Path = field(default_factory=Path.home)
@@ -112,6 +115,7 @@ class DisplaySnapshot:
             "en_locale_cjk_fallback": self.en_locale_cjk_fallback,
             "font_matches": {k: asdict(v) for k, v in self.font_matches.items()},
             "user_fontconfig_files": list(self.user_fontconfig_files),
+            "flags_conf_files": sorted(self.flags_conf_files.keys()),
             "vscode_has_wayland": self.vscode_has_wayland,
             "flatpak_installed": self.flatpak_installed,
             "flatpak_has_fontconfig_ro": self.flatpak_has_fontconfig_ro,

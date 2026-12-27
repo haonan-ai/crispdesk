@@ -274,8 +274,48 @@ class CrispdeskTests(unittest.TestCase):
             rc2 = main(["doctor", "--json", "--lang", "en"])
         self.assertEqual(rc2, 0)
         parsed = json.loads(buf2.getvalue())
-        self.assertEqual(parsed["version"], "0.1.0")
+        self.assertEqual(parsed["version"], "0.2.0")
         self.assertIn("findings", parsed)
+
+    def test_arch_flags_conf_hyprland_cd013_and_kde_cd014(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "root"
+            home = Path(tmp) / "home"
+            (home / ".config/hypr").mkdir(parents=True)
+            (home / ".config/chrome-flags.conf").write_text("--ozone-platform-hint=auto\n", encoding="utf-8")
+            (home / ".config/code-flags.conf").write_text("--ozone-platform=wayland\n", encoding="utf-8")
+            (home / ".config/hypr/hyprland.conf").write_text("monitor=,preferred,auto,1.5\n", encoding="utf-8")
+            (home / ".config/monitors.xml").write_text(SAMPLE_MONITORS_XML, encoding="utf-8")
+            apps_dir = root / "usr/share/applications"
+            apps_dir.mkdir(parents=True)
+            (apps_dir / "google-chrome.desktop").write_text(
+                "[Desktop Entry]\nName=Google Chrome\nExec=/usr/bin/google-chrome-stable %U\nType=Application\n",
+                encoding="utf-8",
+            )
+            snap_hypr = self._make_probe(
+                root,
+                home,
+                os_release="ID=cachyos\nID_LIKE=arch\n",
+                desktop="Hyprland",
+                session="wayland",
+            ).collect()
+            self.assertTrue(snap_hypr.vscode_has_wayland)
+            chrome_app = next(a for a in snap_hypr.installed_apps if a.app_id == "chrome")
+            self.assertTrue(chrome_app.has_wayland_flag)
+            hypr_codes = {f.code for f in run_diagnostics(snap_hypr)}
+            self.assertNotIn("CD003", hypr_codes)
+            self.assertIn("CD013", hypr_codes)
+
+            (home / ".config/kwinrc").write_text("[Xwayland]\nScale=1.5\n", encoding="utf-8")
+            snap_kde = self._make_probe(
+                root,
+                home,
+                os_release="ID=fedora\n",
+                desktop="KDE",
+                session="wayland",
+            ).collect()
+            kde_codes = {f.code for f in run_diagnostics(snap_kde)}
+            self.assertIn("CD014", kde_codes)
 
 
 if __name__ == "__main__":

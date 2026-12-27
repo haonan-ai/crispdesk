@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="430" viewBox="0 0 880 430" role="img" aria-label="crispdesk terminal demo: Ubuntu 24.04 before and after fix">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+  </defs>
+  <rect width="880" height="430" rx="12" fill="url(#bg)" stroke="#334155" stroke-width="1.5"/>
+  <rect x="0" y="0" width="880" height="36" rx="12" fill="#1e293b"/>
+  <rect x="0" y="24" width="880" height="12" fill="#1e293b"/>
+  <circle cx="22" cy="18" r="6" fill="#ef4444"/>
+  <circle cx="42" cy="18" r="6" fill="#f59e0b"/>
+  <circle cx="62" cy="18" r="6" fill="#22c55e"/>
+  <text x="440" y="23" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" text-anchor="middle">crispdesk v0.2.0 — Ubuntu 24.04.5 LTS (3840x2160@2x) Real E2E Run</text>
+
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5">
+    <text x="24" y="68" fill="#38bdf8">$ crispdesk doctor</text>
+    <text x="24" y="92" fill="#cbd5e1">  OS         : Ubuntu 24.04.5 LTS (apt)   Monitors : HDMI-A-0 3840x2160@2x</text>
+    <text x="24" y="114" fill="#cbd5e1">  CJK (zh-cn): Noto Sans CJK SC           EN-locale fallback: <tspan fill="#f87171" font-weight="700">Noto Sans CJK JP</tspan></text>
+    <text x="24" y="136" fill="#cbd5e1">  Monospace  : <tspan fill="#fbbf24">DejaVu Sans Mono</tspan>            Apps found: 7 tracked desktop app(s)</text>
+
+    <text x="24" y="168" fill="#f87171">  [ERROR] CD006: Chinese glyph fallback hijacked by `Noto Sans CJK JP` (auto-fixable)</text>
+    <text x="24" y="190" fill="#fbbf24">  [WARN ] CD008: No user Fontconfig CJK priority &amp; Windows font alias rules (auto-fixable)</text>
+    <text x="24" y="212" fill="#93c5fd">  [INFO ] CD004: Qt HiDPI fractional scaling variables not set (auto-fixable)</text>
+    <text x="24" y="234" fill="#93c5fd">  [INFO ] CD011: Default `monospace` resolves to dated `DejaVu Sans Mono` (auto-fixable)</text>
+
+    <text x="24" y="270" fill="#38bdf8">$ crispdesk fix</text>
+    <text x="24" y="294" fill="#4ade80">  Applied 2 file change(s) and 1 system command(s). Backup snapshot: 20261227T110438Z-fix</text>
+    <text x="24" y="316" fill="#94a3b8">  Wrote ~/.config/fontconfig/conf.d/64-crispdesk-cjk.conf + ~/.config/environment.d/65-crispdesk.conf</text>
+
+    <text x="24" y="352" fill="#38bdf8">$ crispdesk doctor</text>
+    <text x="24" y="376" fill="#cbd5e1">  EN-locale fallback: <tspan fill="#4ade80" font-weight="700">Noto Sans CJK SC</tspan>   Monospace: <tspan fill="#4ade80" font-weight="700">Ubuntu Sans Mono</tspan></text>
+    <text x="24" y="400" fill="#4ade80" font-weight="700">  [OK   ] CD000: Display scaling, Wayland apps, and CJK font rendering look healthy!</text>
+  </g>
+</svg>

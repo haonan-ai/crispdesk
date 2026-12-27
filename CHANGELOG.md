@@ -2,6 +2,14 @@
 
 All notable changes to `crispdesk` will be documented in this file.
 
+## [0.2.0] - 2026-12-27
+
+### Added
+- Native detection of Arch / CachyOS / Fedora `~/.config/*-flags.conf` (`chrome-flags.conf`, `chromium-flags.conf`, `code-flags.conf`, `electron-flags.conf`, `edge-flags.conf`, `brave-flags.conf`) to eliminate false-positive `CD003` / `CD002` findings when users configure Wayland Ozone flags via flag files.
+- `CD013`: Hyprland HiDPI diagnostics checking `~/.config/hypr/hyprland.conf` for `xwayland { force_zero_scaling = true }`.
+- `CD014`: KDE Plasma 6 Wayland fractional scaling diagnostics reading `~/.config/kwinrc` `[Xwayland] Scale=` and warning against hand-editing `Scale=1` (which KWin overwrites).
+- Zero-pip user-local `install.sh` one-liner, native Ubuntu/Debian `.deb` builder (`scripts/build_deb.py`), and terminal before/after SVG demo (`assets/demo.svg`).
+
 ## [0.1.0] - 2026-12-27
 
 ### Added

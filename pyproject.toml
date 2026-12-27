@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "crispdesk"
-version = "0.1.0"
+version = "0.2.0"
 description = "Zero-dependency Linux HiDPI fractional scaling & CJK font rendering doctor, one-command fixer, visual sharpness check card, and SHA-256 rollback CLI."
 readme = "README.md"
 license = "MIT"

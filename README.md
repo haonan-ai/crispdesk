@@ -10,7 +10,9 @@
 
 **Zero-dependency Linux HiDPI fractional scaling & CJK font rendering doctor, one-command fixer, visual sharpness check card, and SHA-256 rollback CLI.**
 
-Supports **Ubuntu / Debian (`apt`), Arch / CachyOS (`pacman`), and Fedora / RHEL (`dnf`)** across GNOME, KDE Plasma, Hyprland, and Sway.
+Supports **Ubuntu / Debian (`apt`), Arch / CachyOS (`pacman`), and Fedora / RHEL (`dnf`)** across GNOME, KDE Plasma 6, Hyprland, and Sway.
+
+![crispdesk Ubuntu 24.04 before/after terminal demo](https://raw.githubusercontent.com/haonan-ai/crispdesk/main/assets/demo.svg)
 
 ---
 
@@ -43,12 +45,15 @@ uvx crispdesk preview --open
 uvx crispdesk restore latest
 ```
 
-Standalone single-file executable (`crispdesk.pyz`, requires only Python 3.10+) or run directly from GitHub:
+Standalone single-file executable (`crispdesk.pyz`), one-line `install.sh`, `.deb`, or run directly from GitHub:
 
 ```bash
 # Single-file zero-install zipapp (no uv/pip required)
 curl -fsSLO https://github.com/haonan-ai/crispdesk/releases/latest/download/crispdesk.pyz
 python3 crispdesk.pyz doctor
+
+# One-line user-local install (~/.local/bin/crispdesk, bypasses PEP 668)
+curl -fsSL https://raw.githubusercontent.com/haonan-ai/crispdesk/main/install.sh | bash
 
 # Or run latest directly from GitHub with uvx
 uvx --from git+https://github.com/haonan-ai/crispdesk crispdesk doctor

@@ -10,7 +10,9 @@
 
 **零依赖的 Linux 高分屏分数缩放模糊 & 中文字体渲染/日文字形劫持体检医生、一键无损修复、离线清晰度验真卡与 SHA-256 回滚工具。**
 
-原生支持 **Ubuntu / Debian（`apt`）、Arch / CachyOS（`pacman`）、Fedora / RHEL（`dnf`）**，覆盖 GNOME、KDE Plasma、Hyprland 与 Sway。
+原生支持 **Ubuntu / Debian（`apt`）、Arch / CachyOS（`pacman`）、Fedora / RHEL（`dnf`）**，覆盖 GNOME、KDE Plasma 6、Hyprland 与 Sway。
+
+![crispdesk Ubuntu 24.04 实机前后对比终端演示](https://raw.githubusercontent.com/haonan-ai/crispdesk/main/assets/demo.svg)
 
 ---
 
@@ -43,12 +45,15 @@ uvx crispdesk preview --open
 uvx crispdesk restore latest
 ```
 
-也可以直接下载单文件可执行包 `crispdesk.pyz`（仅需 Python 3.10+）或直接从 GitHub 运行：
+也可以直接下载单文件可执行包 `crispdesk.pyz`、一行 `install.sh`、`.deb` 包或直接从 GitHub 运行：
 
 ```bash
 # 单文件零安装运行（无需 uv/pip，仅需 Python 3.10+）
 curl -fsSLO https://github.com/haonan-ai/crispdesk/releases/latest/download/crispdesk.pyz
 python3 crispdesk.pyz doctor
+
+# 一行用户态安装至 ~/.local/bin/crispdesk（天然绕过 Ubuntu 24.04 PEP 668）
+curl -fsSL https://raw.githubusercontent.com/haonan-ai/crispdesk/main/install.sh | bash
 
 # 或直接通过 uvx 从 GitHub 运行最新版
 uvx --from git+https://github.com/haonan-ai/crispdesk crispdesk doctor

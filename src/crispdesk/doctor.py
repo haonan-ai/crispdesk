@@ -313,6 +313,56 @@ def run_diagnostics(snapshot: DisplaySnapshot) -> list[Finding]:
             )
         )
 
+    # CD013: Hyprland HiDPI without `xwayland { force_zero_scaling = true }`
+    if snapshot.desktop == "hyprland" and snapshot.is_hidpi_setup:
+        has_fzs = "force_zero_scaling" in snapshot.hyprland_conf_text and "true" in snapshot.hyprland_conf_text.lower()
+        if not has_fzs:
+            findings.append(
+                Finding(
+                    code="CD013",
+                    severity="INFO",
+                    title_en="Hyprland HiDPI config missing `xwayland { force_zero_scaling = true }`",
+                    title_zh="Hyprland 高分屏配置未开启 `xwayland { force_zero_scaling = true }`",
+                    detail_en=(
+                        "Without `force_zero_scaling = true`, legacy XWayland windows on scaled Hyprland monitors are stretched blurry. "
+                        "Pair it with toolkit scaling (e.g. `env = GDK_SCALE,2`) for crisp non-Wayland apps."
+                    ),
+                    detail_zh=(
+                        "未启用 `force_zero_scaling = true` 时，Hyprland 高分屏上的旧版 XWayland 窗口会被拉伸发糊；"
+                        "建议配合原生 Wayland Electron/Chromium 参数及 `env = GDK_SCALE,2` 使用。"
+                    ),
+                    suggestion_en="Add `xwayland { force_zero_scaling = true }` to `~/.config/hypr/hyprland.conf` and reload Hyprland.",
+                    suggestion_zh="在 `~/.config/hypr/hyprland.conf` 中添加 `xwayland { force_zero_scaling = true }` 后重载配置。",
+                    auto_fixable=False,
+                    category="scaling",
+                )
+            )
+
+    # CD014: KDE Plasma 6 Wayland fractional scaling XWayland guidance
+    if snapshot.desktop == "kde" and snapshot.session_type == "wayland" and snapshot.has_fractional_scaling:
+        kwin_low = snapshot.kwinrc_text.lower()
+        if "[xwayland]" in kwin_low and "scale=" in kwin_low and "scale=1\n" not in kwin_low:
+            findings.append(
+                Finding(
+                    code="CD014",
+                    severity="INFO",
+                    title_en="KDE Plasma Wayland is system-scaling XWayland apps (may blur legacy X11 windows)",
+                    title_zh="KDE Plasma Wayland 当前由系统拉伸缩放 XWayland 应用（旧版 X11 软件易发糊）",
+                    detail_en=(
+                        "Detected `[Xwayland] Scale=` > 1 in `~/.config/kwinrc`. Do NOT manually edit `Scale=1` (KWin overwrites it on relogin); "
+                        "instead switch legacy X11 scaling in System Settings -> Display & Monitor and run Electron/Chromium natively on Wayland."
+                    ),
+                    detail_zh=(
+                        "检测到 `~/.config/kwinrc` 中 `[Xwayland] Scale=` 大于 1。请勿手工硬改 `Scale=1`（注销后 KWin 会自动覆写），"
+                        "建议在 系统设置 -> 显示和监控 中将「旧版应用程序 (X11)」设为「由应用程序自行缩放」，并配合 `crispdesk fix` 将 Electron/浏览器切至原生 Wayland。"
+                    ),
+                    suggestion_en="System Settings -> Display & Monitor -> Legacy applications (X11): `Apply scaling themselves`, plus `crispdesk fix`.",
+                    suggestion_zh="打开 系统设置 -> 显示和监控 -> 旧版应用程序 (X11) 选「由应用程序自行缩放」，并运行 `crispdesk fix`。",
+                    auto_fixable=False,
+                    category="scaling",
+                )
+            )
+
     if not findings:
         findings.append(
             Finding(

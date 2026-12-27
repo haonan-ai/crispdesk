@@ -41,6 +41,18 @@ _WAYLAND_FLAG_TOKENS = (
     "ELECTRON_OZONE_PLATFORM_HINT=wayland",
 )
 
+_APP_FLAGS_CONF_MAP: dict[str, tuple[str, ...]] = {
+    "vscode": ("code-flags.conf", "electron-flags.conf"),
+    "cursor": ("cursor-flags.conf", "electron-flags.conf"),
+    "chrome": ("chrome-flags.conf",),
+    "chromium": ("chromium-flags.conf",),
+    "edge": ("edge-flags.conf", "microsoft-edge-flags.conf"),
+    "brave": ("brave-flags.conf",),
+    "obsidian": ("obsidian-flags.conf", "electron-flags.conf"),
+    "discord": ("discord-flags.conf", "electron-flags.conf"),
+    "slack": ("slack-flags.conf", "electron-flags.conf"),
+}
+
 
 def default_run_cmd(cmd: list[str], extra_env: dict[str, str] | None = None) -> tuple[int, str]:
     env = None
@@ -324,7 +336,29 @@ class DisplayProbe:
         has_wl = '"ozone-platform"' in txt and ('"wayland"' in txt or '"auto"' in txt)
         return p, txt, has_wl
 
-    def _detect_apps(self) -> list[DesktopAppInfo]:
+    def _detect_flags_conf_files(self) -> dict[str, str]:
+        cfg = self.home_dir / ".config"
+        found: dict[str, str] = {}
+        if not cfg.is_dir():
+            return found
+        for p in sorted(cfg.glob("*-flags.conf")):
+            if p.is_file():
+                try:
+                    found[p.name] = p.read_text(encoding="utf-8", errors="ignore")
+                except OSError:
+                    continue
+        return found
+
+    def _read_optional_config(self, rel_path: str) -> str:
+        p = self.home_dir / rel_path
+        if not p.is_file():
+            return ""
+        try:
+            return p.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            return ""
+
+    def _detect_apps(self, flags_conf: dict[str, str]) -> list[DesktopAppInfo]:
         sys_dirs = [
             self._sys_path("/usr/share/applications"),
             self._sys_path("/usr/local/share/applications"),
@@ -351,6 +385,12 @@ class DisplayProbe:
                     continue
                 exec_lines = tuple(ln.strip() for ln in txt.splitlines() if ln.strip().startswith("Exec="))
                 has_wl = any(tok in ln for ln in exec_lines for tok in _WAYLAND_FLAG_TOKENS)
+                if not has_wl:
+                    for conf_name in _APP_FLAGS_CONF_MAP.get(app_id, ()):
+                        conf_txt = flags_conf.get(conf_name, "")
+                        if any(tok in conf_txt for tok in _WAYLAND_FLAG_TOKENS):
+                            has_wl = True
+                            break
                 found.append(
                     DesktopAppInfo(
                         app_id=app_id,
@@ -429,8 +469,13 @@ class DisplayProbe:
         merged_env = {**env_d_vars, **self.env}
         font_matches, en_cjk, installed_fonts = self._detect_fonts()
         fc_files, fc_text = self._detect_user_fontconfig()
+        flags_conf = self._detect_flags_conf_files()
+        hypr_conf = self._read_optional_config(".config/hypr/hyprland.conf")
+        kwinrc_txt = self._read_optional_config(".config/kwinrc")
         vscode_path, vscode_text, vscode_wl = self._detect_vscode_argv()
-        apps = self._detect_apps()
+        if not vscode_wl and any(tok in flags_conf.get("code-flags.conf", "") for tok in _WAYLAND_FLAG_TOKENS):
+            vscode_wl = True
+        apps = self._detect_apps(flags_conf)
         fp_installed, fp_fc = self._detect_flatpak()
 
         return DisplaySnapshot(
@@ -456,6 +501,9 @@ class DisplayProbe:
             vscode_argv_text=vscode_text,
             vscode_has_wayland=vscode_wl,
             installed_apps=apps,
+            flags_conf_files=flags_conf,
+            hyprland_conf_text=hypr_conf,
+            kwinrc_text=kwinrc_txt,
             flatpak_installed=fp_installed,
             flatpak_has_fontconfig_ro=fp_fc,
             home_dir=self.home_dir,
