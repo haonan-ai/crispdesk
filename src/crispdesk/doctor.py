@@ -1,4 +1,4 @@
-"""Structured 12-rule Linux HiDPI scaling & CJK font rendering diagnostic engine."""
+"""Structured 17-rule Linux HiDPI scaling & CJK font rendering diagnostic engine."""
 
 from __future__ import annotations
 
@@ -34,13 +34,15 @@ BAD_JP_OR_LEGACY_TOKENS = (
 def _font_install_cmd(pkg_manager: str) -> str:
     if pkg_manager == "pacman":
         return "sudo pacman -S --needed noto-fonts noto-fonts-cjk noto-fonts-emoji"
+    if pkg_manager == "zypper":
+        return "sudo zypper install google-noto-sans-cjk-fonts google-noto-serif-cjk-fonts"
     if pkg_manager == "dnf":
         return "sudo dnf install google-noto-sans-cjk-fonts google-noto-serif-cjk-fonts"
     return "sudo apt install fonts-noto-cjk fonts-noto-color-emoji"
 
 
 def run_diagnostics(snapshot: DisplaySnapshot) -> list[Finding]:
-    """Evaluate all 12 HiDPI scaling and CJK font rendering rules."""
+    """Evaluate all 17 HiDPI scaling and CJK font rendering rules."""
     findings: list[Finding] = []
     is_wayland = snapshot.session_type == "wayland"
 
@@ -385,6 +387,57 @@ def run_diagnostics(snapshot: DisplaySnapshot) -> list[Finding]:
                     category="scaling",
                 )
             )
+
+    # CD016: GNOME Rounded Window Corners extension blur trap
+    if snapshot.desktop == "gnome" and snapshot.gnome_enabled_extensions:
+        blur_exts = [e for e in snapshot.gnome_enabled_extensions if "rounded-window-corners" in e.lower()]
+        if blur_exts:
+            findings.append(
+                Finding(
+                    code="CD016",
+                    severity="INFO",
+                    title_en=f"GNOME extension `{blur_exts[0]}` can soften/blur window content unless configured sharply",
+                    title_zh=f"已启用 GNOME 圆角扩展 `{blur_exts[0]}`（未开启锐利选项时可能导致窗口发糊）",
+                    detail_en=(
+                        "Rounded Window Corners applies a compositor shader/clip pass that can make window text "
+                        "noticeably softer on GNOME unless `Keep Windows Sharp` / borderless sharp rendering is enabled."
+                    ),
+                    detail_zh=(
+                        "Rounded Window Corners 扩展的圆角着色器在部分 GNOME 版本下会让窗口文字变糊；"
+                        "若你觉得窗口整体发虚，请打开扩展设置确认开启「Keep Windows Sharp」或暂时关闭对比测试。"
+                    ),
+                    suggestion_en="Open Extension Manager -> Rounded Window Corners preferences and enable `Keep Windows Sharp` (or test disabling it).",
+                    suggestion_zh="在 Extension Manager -> Rounded Window Corners 设置中开启 `Keep Windows Sharp`（或临时禁用排查是否致糊）。",
+                    auto_fixable=False,
+                    category="scaling",
+                )
+            )
+
+    # CD017: GNOME double scaling (fractional display scaling + Tweaks text-scaling-factor > 1.05)
+    if snapshot.desktop == "gnome" and snapshot.has_fractional_scaling and snapshot.gnome_text_scaling_factor > 1.05:
+        findings.append(
+            Finding(
+                code="CD017",
+                severity="WARN",
+                title_en=(
+                    f"Double scaling active: fractional monitor scale + GNOME `text-scaling-factor={snapshot.gnome_text_scaling_factor:g}`"
+                ),
+                title_zh=(
+                    f"检测到双重缩放叠加：屏幕已开分数缩放且 GNOME `text-scaling-factor={snapshot.gnome_text_scaling_factor:g}`"
+                ),
+                detail_en=(
+                    "Stacking GNOME Tweaks font scaling on top of fractional display scaling causes inconsistent UI sizes "
+                    "between GTK, Qt, and Electron/XWayland apps."
+                ),
+                detail_zh=(
+                    "同时开启显示器分数缩放与 GNOME Tweaks 字体缩放会导致 GTK、Qt 与 Electron/XWayland 应用字号比例严重不统一。"
+                ),
+                suggestion_en="Pick one method: reset text scaling (`gsettings set org.gnome.desktop.interface text-scaling-factor 1.0`) when using fractional display scaling.",
+                suggestion_zh="建议二选一：若已用显示器分数缩放，可将字体缩放复位为 1.0（`gsettings set org.gnome.desktop.interface text-scaling-factor 1.0`）。",
+                auto_fixable=False,
+                category="scaling",
+            )
+        )
 
     if not findings:
         findings.append(

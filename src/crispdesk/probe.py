@@ -235,8 +235,9 @@ class DisplayProbe:
             return parse_xrandr_monitors(out)
         return []
 
-    def _detect_gnome_settings(self) -> tuple[tuple[str, ...], str, str, float]:
+    def _detect_gnome_settings(self) -> tuple[tuple[str, ...], tuple[str, ...], str, str, float]:
         exp_features: tuple[str, ...] = ()
+        enabled_exts: tuple[str, ...] = ()
         hinting = ""
         aa = ""
         text_scale = 1.0
@@ -244,6 +245,10 @@ class DisplayProbe:
         rc, out = self.run_cmd(["gsettings", "get", "org.gnome.mutter", "experimental-features"], None)
         if rc == 0:
             exp_features = tuple(re.findall(r"'([^']+)'", out))
+
+        rc, out = self.run_cmd(["gsettings", "get", "org.gnome.shell", "enabled-extensions"], None)
+        if rc == 0:
+            enabled_exts = tuple(re.findall(r"'([^']+)'", out))
 
         rc, out = self.run_cmd(["gsettings", "get", "org.gnome.desktop.interface", "font-hinting"], None)
         if rc == 0:
@@ -260,7 +265,7 @@ class DisplayProbe:
             except ValueError:
                 text_scale = 1.0
 
-        return exp_features, hinting, aa, text_scale
+        return exp_features, enabled_exts, hinting, aa, text_scale
 
     def _detect_env_d(self) -> dict[str, str]:
         env_d = self.home_dir / ".config" / "environment.d"
@@ -437,7 +442,10 @@ class DisplayProbe:
             "manjaro",
             "nobara",
             "bazzite",
-        }:
+            "opensuse-tumbleweed",
+            "opensuse-leap",
+            "opensuse-slowroll",
+        } or (desktop in {"gnome", "kde", "hyprland", "sway"} and os_id.startswith("opensuse")):
             return "wayland"
         return None
 
@@ -464,7 +472,9 @@ class DisplayProbe:
                 session = inferred
 
         monitors = self._detect_monitors()
-        exp_feats, hinting, aa, text_scale = self._detect_gnome_settings() if desktop == "gnome" else ((), "", "", 1.0)
+        exp_feats, enabled_exts, hinting, aa, text_scale = (
+            self._detect_gnome_settings() if desktop == "gnome" else ((), (), "", "", 1.0)
+        )
         env_d_vars = self._detect_env_d()
         merged_env = {**env_d_vars, **self.env}
         font_matches, en_cjk, installed_fonts = self._detect_fonts()
@@ -488,6 +498,7 @@ class DisplayProbe:
             locale=self.env.get("LANG") or self.env.get("LC_ALL") or "",
             monitors=monitors,
             gnome_experimental_features=exp_feats,
+            gnome_enabled_extensions=enabled_exts,
             gnome_font_hinting=hinting,
             gnome_font_antialiasing=aa,
             gnome_text_scaling_factor=text_scale,

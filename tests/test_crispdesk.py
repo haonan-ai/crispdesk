@@ -10,6 +10,7 @@ import xml.etree.ElementTree as ET
 from contextlib import redirect_stdout
 from pathlib import Path
 
+from crispdesk import __version__
 from crispdesk.backup import list_snapshots, restore_snapshot
 from crispdesk.cli import main
 from crispdesk.doctor import render_doctor_report, run_diagnostics
@@ -274,7 +275,7 @@ class CrispdeskTests(unittest.TestCase):
             rc2 = main(["doctor", "--json", "--lang", "en"])
         self.assertEqual(rc2, 0)
         parsed = json.loads(buf2.getvalue())
-        self.assertEqual(parsed["version"], "0.2.2")
+        self.assertEqual(parsed["version"], __version__)
         self.assertIn("findings", parsed)
 
         buf3 = io.StringIO()

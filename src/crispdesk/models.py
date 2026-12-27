@@ -8,6 +8,7 @@ from typing import Any
 
 ARCH_FAMILY_IDS = frozenset({"arch", "cachyos", "endeavouros", "manjaro", "garuda", "artix", "archcraft"})
 RPM_FAMILY_IDS = frozenset({"fedora", "rhel", "centos", "rocky", "almalinux", "nobara", "bazzite", "ultramarine"})
+SUSE_FAMILY_IDS = frozenset({"opensuse", "opensuse-tumbleweed", "opensuse-leap", "opensuse-slowroll", "sles", "suse"})
 
 
 @dataclass(frozen=True)
@@ -58,6 +59,7 @@ class DisplaySnapshot:
     locale: str = ""
     monitors: list[MonitorInfo] = field(default_factory=list)
     gnome_experimental_features: tuple[str, ...] = ()
+    gnome_enabled_extensions: tuple[str, ...] = ()
     gnome_font_hinting: str = ""
     gnome_font_antialiasing: str = ""
     gnome_text_scaling_factor: float = 1.0
@@ -86,6 +88,8 @@ class DisplaySnapshot:
         low = self.os_id.lower()
         if low in ARCH_FAMILY_IDS or (like_tokens & ARCH_FAMILY_IDS):
             return "pacman"
+        if low in SUSE_FAMILY_IDS or (like_tokens & SUSE_FAMILY_IDS) or low.startswith("opensuse"):
+            return "zypper"
         if low in RPM_FAMILY_IDS or (like_tokens & RPM_FAMILY_IDS):
             return "dnf"
         return "apt"
@@ -110,6 +114,7 @@ class DisplaySnapshot:
             "has_fractional_scaling": self.has_fractional_scaling,
             "monitors": [asdict(m) for m in self.monitors],
             "gnome_experimental_features": list(self.gnome_experimental_features),
+            "gnome_enabled_extensions": list(self.gnome_enabled_extensions),
             "gnome_font_hinting": self.gnome_font_hinting,
             "gnome_font_antialiasing": self.gnome_font_antialiasing,
             "gnome_text_scaling_factor": self.gnome_text_scaling_factor,

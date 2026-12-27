@@ -2,6 +2,13 @@
 
 All notable changes to `crispdesk` will be documented in this file.
 
+## [0.3.0] - 2026-12-27
+
+### Added
+- **Native openSUSE (`zypper`) support**: Recognizes `opensuse-tumbleweed`, `opensuse-leap`, `opensuse-slowroll`, and `suse`/`sles` distributions with `zypper install` CJK font hints (completing Ubuntu/Debian `apt`, Arch/CachyOS `pacman`, Fedora `dnf`, and openSUSE `zypper` parity).
+- **`CD016`**: Detects enabled GNOME `rounded-window-corners` extensions (`org.gnome.shell enabled-extensions`) and warns about the compositor window-softening trap unless `Keep Windows Sharp` is enabled.
+- **`CD017`**: Detects GNOME double-scaling collisions where fractional monitor scaling (`125%`/`150%`/`175%`) is stacked on top of `org.gnome.desktop.interface text-scaling-factor > 1.05`.
+
 ## [0.2.2] - 2026-12-27
 
 ### Added
