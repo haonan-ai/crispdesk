@@ -363,6 +363,29 @@ def run_diagnostics(snapshot: DisplaySnapshot) -> list[Finding]:
                 )
             )
 
+    # CD015: Sway HiDPI / XWayland fractional scaling awareness
+    if snapshot.desktop == "sway" and snapshot.is_hidpi_setup:
+        if "scale" not in snapshot.sway_conf_text.lower():
+            findings.append(
+                Finding(
+                    code="CD015",
+                    severity="INFO",
+                    title_en="Sway HiDPI display detected without explicit `output * scale` in `~/.config/sway/config`",
+                    title_zh="检测到 Sway 高分屏，但 `~/.config/sway/config` 中未显式配置 `output * scale`",
+                    detail_en=(
+                        "Under Sway fractional scaling, XWayland apps are upscaled and look blurry. "
+                        "Keep Electron/Chromium/Qt apps native Wayland via `crispdesk fix` and configure per-output `scale` in `~/.config/sway/config`."
+                    ),
+                    detail_zh=(
+                        "Sway 分数缩放下 XWayland 窗口会被拉伸发糊；建议在 `~/.config/sway/config` 显式设置 `output <name> scale 1.5` 并用 `crispdesk fix` 将常用应用切到原生 Wayland。"
+                    ),
+                    suggestion_en="Configure `output <name> scale <factor>` in `~/.config/sway/config` and run `crispdesk fix`.",
+                    suggestion_zh="在 `~/.config/sway/config` 配置 `output <name> scale <倍率>` 并运行 `crispdesk fix`。",
+                    auto_fixable=False,
+                    category="scaling",
+                )
+            )
+
     if not findings:
         findings.append(
             Finding(
@@ -427,4 +450,32 @@ def render_doctor_report(snapshot: DisplaySnapshot, findings: list[Finding], *, 
                 "下一步：运行 `crispdesk fix --dry-run` 预览完整改动，确认后运行 `crispdesk fix` 一键无损修复（支持 `crispdesk restore latest` 回滚）。",
             )
         )
+    return "\n".join(lines)
+
+
+def render_doctor_markdown(snapshot: DisplaySnapshot, findings: list[Finding], *, lang: str = "en") -> str:
+    """Render a clean GitHub Issue / forum-ready Markdown diagnostic summary."""
+    mon_desc = (
+        ", ".join(f"`{m.connector} {m.width}x{m.height}@{m.scale:g}x`" for m in snapshot.monitors)
+        if snapshot.monitors
+        else "*(not detected)*"
+    )
+    zh_m = snapshot.font_matches.get("sans-serif:lang=zh-cn")
+    mono_m = snapshot.font_matches.get("monospace")
+    lines = [
+        pick(lang, "## crispdesk Display & CJK Font Health Report", "## crispdesk 高分屏与中文字体体检报告"),
+        "",
+        f"- **OS**: `{snapshot.os_name}` (`{snapshot.pkg_manager}`)",
+        f"- **Desktop / Session**: `{snapshot.desktop}` (`{snapshot.session_type}`)",
+        f"- **Monitors**: {mon_desc}",
+        f"- **CJK (`zh-cn` / EN fallback)**: `{zh_m.family if zh_m else 'unknown'}` / `{snapshot.en_locale_cjk_fallback or 'none'}`",
+        f"- **Monospace**: `{mono_m.family if mono_m else 'unknown'}`",
+        "",
+        "| Code | Severity | Finding | Auto-Fix |",
+        "| :--- | :---: | :--- | :---: |",
+    ]
+    for f in findings:
+        title = (f.title_zh if lang == "zh" else f.title_en).replace("|", "\\|")
+        auto = "yes" if f.auto_fixable else "manual"
+        lines.append(f"| `{f.code}` | `{f.severity}` | {title} | {auto} |")
     return "\n".join(lines)

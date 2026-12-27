@@ -75,6 +75,7 @@ class DisplaySnapshot:
     flags_conf_files: dict[str, str] = field(default_factory=dict)  # Arch/CachyOS ~/.config/*-flags.conf
     hyprland_conf_text: str = ""
     kwinrc_text: str = ""
+    sway_conf_text: str = ""
     flatpak_installed: bool = False
     flatpak_has_fontconfig_ro: bool = False
     home_dir: Path = field(default_factory=Path.home)

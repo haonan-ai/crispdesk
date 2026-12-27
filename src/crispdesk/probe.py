@@ -472,6 +472,7 @@ class DisplayProbe:
         flags_conf = self._detect_flags_conf_files()
         hypr_conf = self._read_optional_config(".config/hypr/hyprland.conf")
         kwinrc_txt = self._read_optional_config(".config/kwinrc")
+        sway_conf = self._read_optional_config(".config/sway/config")
         vscode_path, vscode_text, vscode_wl = self._detect_vscode_argv()
         if not vscode_wl and any(tok in flags_conf.get("code-flags.conf", "") for tok in _WAYLAND_FLAG_TOKENS):
             vscode_wl = True
@@ -504,6 +505,7 @@ class DisplayProbe:
             flags_conf_files=flags_conf,
             hyprland_conf_text=hypr_conf,
             kwinrc_text=kwinrc_txt,
+            sway_conf_text=sway_conf,
             flatpak_installed=fp_installed,
             flatpak_has_fontconfig_ro=fp_fc,
             home_dir=self.home_dir,

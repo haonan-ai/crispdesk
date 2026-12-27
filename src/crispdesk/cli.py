@@ -10,7 +10,7 @@ from pathlib import Path
 
 from crispdesk import __version__
 from crispdesk.backup import list_snapshots, restore_snapshot
-from crispdesk.doctor import render_doctor_report, run_diagnostics
+from crispdesk.doctor import render_doctor_markdown, render_doctor_report, run_diagnostics
 from crispdesk.fixer import apply_fixes, plan_fixes, render_fix_plan
 from crispdesk.i18n import pick, resolve_lang
 from crispdesk.preview import write_preview_html
@@ -33,9 +33,10 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--lang", choices=("en", "zh"), default=argparse.SUPPRESS, help="Output language (en|zh)")
 
     # 1. doctor
-    p_doc = sub.add_parser("doctor", help="Read-only 12-rule HiDPI scaling & CJK font rendering health check.")
+    p_doc = sub.add_parser("doctor", help="Read-only 15-rule HiDPI scaling & CJK font rendering health check.")
     _add_lang(p_doc)
     p_doc.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
+    p_doc.add_argument("--markdown", "--md", action="store_true", help="Emit GitHub-Flavored Markdown table (great for issues/forums)")
 
     # 2. fix
     p_fix = sub.add_parser("fix", help="Fix blurry fractional scaling, Electron/VS Code Wayland flags, and CJK Fontconfig.")
@@ -93,6 +94,8 @@ def main(argv: list[str] | None = None) -> int:
                         ensure_ascii=False,
                     )
                 )
+            elif args.markdown:
+                print(render_doctor_markdown(snap, findings, lang=lang))
             else:
                 print(render_doctor_report(snap, findings, lang=lang))
             return 0

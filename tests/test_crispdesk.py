@@ -274,8 +274,14 @@ class CrispdeskTests(unittest.TestCase):
             rc2 = main(["doctor", "--json", "--lang", "en"])
         self.assertEqual(rc2, 0)
         parsed = json.loads(buf2.getvalue())
-        self.assertEqual(parsed["version"], "0.2.1")
+        self.assertEqual(parsed["version"], "0.2.2")
         self.assertIn("findings", parsed)
+
+        buf3 = io.StringIO()
+        with redirect_stdout(buf3):
+            rc3 = main(["doctor", "--markdown", "--lang", "zh"])
+        self.assertEqual(rc3, 0)
+        self.assertIn("| Code | Severity | Finding | Auto-Fix |", buf3.getvalue())
 
     def test_arch_flags_conf_hyprland_cd013_and_kde_cd014(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -316,6 +322,18 @@ class CrispdeskTests(unittest.TestCase):
             ).collect()
             kde_codes = {f.code for f in run_diagnostics(snap_kde)}
             self.assertIn("CD014", kde_codes)
+
+            (home / ".config/sway").mkdir(parents=True)
+            (home / ".config/sway/config").write_text("set $mod Mod4\n", encoding="utf-8")
+            snap_sway = self._make_probe(
+                root,
+                home,
+                os_release="ID=arch\n",
+                desktop="sway",
+                session="wayland",
+            ).collect()
+            sway_codes = {f.code for f in run_diagnostics(snap_sway)}
+            self.assertIn("CD015", sway_codes)
 
 
 if __name__ == "__main__":

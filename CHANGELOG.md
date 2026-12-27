@@ -2,6 +2,12 @@
 
 All notable changes to `crispdesk` will be documented in this file.
 
+## [0.2.2] - 2026-12-27
+
+### Added
+- `crispdesk doctor --markdown` (`--md`) emitting a clean GitHub-Flavored Markdown table ready to paste into GitHub Issues or community forums.
+- `CD015`: Sway HiDPI diagnostics checking `~/.config/sway/config` for explicit `output * scale` configuration (completing GNOME, KDE Plasma 6, Hyprland, and Sway coverage).
+
 ## [0.2.1] - 2026-12-27
 
 ### Fixed
