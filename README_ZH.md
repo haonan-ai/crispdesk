@@ -2,6 +2,7 @@
 
 [English](README.md) | **简体中文**
 
+[![PyPI](https://img.shields.io/pypi/v/crispdesk.svg)](https://pypi.org/project/crispdesk/)
 [![CI](https://github.com/haonan-ai/crispdesk/actions/workflows/ci.yml/badge.svg)](https://github.com/haonan-ai/crispdesk/actions/workflows/ci.yml)
 [![Release](https://github.com/haonan-ai/crispdesk/actions/workflows/release.yml/badge.svg)](https://github.com/haonan-ai/crispdesk/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
