@@ -43,11 +43,15 @@ uvx crispdesk preview --open
 uvx crispdesk restore latest
 ```
 
-Standalone single-file executable (`crispdesk.pyz`, requires only Python 3.10+):
+Standalone single-file executable (`crispdesk.pyz`, requires only Python 3.10+) or run directly from GitHub:
 
 ```bash
+# Single-file zero-install zipapp (no uv/pip required)
 curl -fsSLO https://github.com/haonan-ai/crispdesk/releases/latest/download/crispdesk.pyz
 python3 crispdesk.pyz doctor
+
+# Or run latest directly from GitHub with uvx
+uvx --from git+https://github.com/haonan-ai/crispdesk crispdesk doctor
 ```
 
 ---

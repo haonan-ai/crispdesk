@@ -91,6 +91,9 @@ def build_fontconfig_xml(snapshot: DisplaySnapshot, *, effective_profile: str) -
     def _fam_lines(fams: list[str], indent: str = "      ") -> str:
         return "\n".join(f"{indent}<family>{xml_escape(f)}</family>" for f in fams)
 
+    def _str_lines(fams: list[str], indent: str = "      ") -> str:
+        return "\n".join(f"{indent}<string>{xml_escape(f)}</string>" for f in fams)
+
     alias_blocks: list[str] = []
     for win_name in WINDOWS_SANS_ALIASES:
         alias_blocks.append(
@@ -134,12 +137,14 @@ def build_fontconfig_xml(snapshot: DisplaySnapshot, *, effective_profile: str) -
         f"{_fam_lines(serif_stack)}\n"
         "    </prefer>\n"
         "  </alias>\n"
-        "  <alias>\n"
-        "    <family>monospace</family>\n"
-        "    <prefer>\n"
-        f"{_fam_lines(mono_stack)}\n"
-        "    </prefer>\n"
-        "  </alias>\n\n"
+        "  <!-- Use strong prepend before generic `monospace` so user config beats system 60-latin.conf DejaVu Sans Mono\n"
+        "       without overriding explicit font stacks like `JetBrains Mono, monospace`. -->\n"
+        '  <match target="pattern">\n'
+        '    <test qual="any" name="family"><string>monospace</string></test>\n'
+        '    <edit name="family" mode="prepend" binding="strong">\n'
+        f"{_str_lines(mono_stack)}\n"
+        "    </edit>\n"
+        "  </match>\n\n"
         "  <!-- 3. Clean aliases for common Windows/macOS document & web CJK font names -->\n"
         + "\n".join(alias_blocks)
         + "\n</fontconfig>\n"

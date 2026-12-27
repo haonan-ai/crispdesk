@@ -43,11 +43,15 @@ uvx crispdesk preview --open
 uvx crispdesk restore latest
 ```
 
-也可以直接下载单文件可执行包 `crispdesk.pyz`（仅需 Python 3.10+）：
+也可以直接下载单文件可执行包 `crispdesk.pyz`（仅需 Python 3.10+）或直接从 GitHub 运行：
 
 ```bash
+# 单文件零安装运行（无需 uv/pip，仅需 Python 3.10+）
 curl -fsSLO https://github.com/haonan-ai/crispdesk/releases/latest/download/crispdesk.pyz
 python3 crispdesk.pyz doctor
+
+# 或直接通过 uvx 从 GitHub 运行最新版
+uvx --from git+https://github.com/haonan-ai/crispdesk crispdesk doctor
 ```
 
 ---

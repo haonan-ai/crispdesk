@@ -159,6 +159,7 @@ class CrispdeskTests(unittest.TestCase):
             self.assertIn("<const>none</const>", fc_action.new_content)
             self.assertIn("<bool>false</bool>", fc_action.new_content)  # embeddedbitmap=false
             self.assertIn("Noto Sans CJK SC", fc_action.new_content)
+            self.assertIn('binding="strong"', fc_action.new_content)  # beats system 60-latin.conf DejaVu Sans Mono
 
             # Apply fixes atomically (without mutating host gsettings/fc-cache)
             res = apply_fixes(file_actions, cmd_actions, home_dir=home, run_commands=False)
