@@ -63,6 +63,7 @@ class DisplaySnapshot:
     gnome_font_hinting: str = ""
     gnome_font_antialiasing: str = ""
     gnome_text_scaling_factor: float = 1.0
+    xft_dpi: float | None = None
     env_vars: dict[str, str] = field(default_factory=dict)  # merged process + environment.d
     env_d_vars: dict[str, str] = field(default_factory=dict)  # persisted ~/.config/environment.d
     font_matches: dict[str, FontMatchInfo] = field(default_factory=dict)
@@ -118,6 +119,7 @@ class DisplaySnapshot:
             "gnome_font_hinting": self.gnome_font_hinting,
             "gnome_font_antialiasing": self.gnome_font_antialiasing,
             "gnome_text_scaling_factor": self.gnome_text_scaling_factor,
+            "xft_dpi": self.xft_dpi,
             "en_locale_cjk_fallback": self.en_locale_cjk_fallback,
             "font_matches": {k: asdict(v) for k, v in self.font_matches.items()},
             "user_fontconfig_files": list(self.user_fontconfig_files),

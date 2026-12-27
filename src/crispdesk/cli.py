@@ -33,7 +33,7 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--lang", choices=("en", "zh"), default=argparse.SUPPRESS, help="Output language (en|zh)")
 
     # 1. doctor
-    p_doc = sub.add_parser("doctor", help="Read-only 17-rule HiDPI scaling & CJK font rendering health check.")
+    p_doc = sub.add_parser("doctor", help="Read-only 18-rule HiDPI scaling & CJK font rendering health check.")
     _add_lang(p_doc)
     p_doc.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
     p_doc.add_argument("--markdown", "--md", action="store_true", help="Emit GitHub-Flavored Markdown table (great for issues/forums)")

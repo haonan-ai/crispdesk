@@ -1,4 +1,4 @@
-"""Structured 17-rule Linux HiDPI scaling & CJK font rendering diagnostic engine."""
+"""Structured 18-rule Linux HiDPI scaling & CJK font rendering diagnostic engine."""
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ def _font_install_cmd(pkg_manager: str) -> str:
 
 
 def run_diagnostics(snapshot: DisplaySnapshot) -> list[Finding]:
-    """Evaluate all 17 HiDPI scaling and CJK font rendering rules."""
+    """Evaluate all 18 HiDPI scaling and CJK font rendering rules."""
     findings: list[Finding] = []
     is_wayland = snapshot.session_type == "wayland"
 
@@ -434,6 +434,33 @@ def run_diagnostics(snapshot: DisplaySnapshot) -> list[Finding]:
                 ),
                 suggestion_en="Pick one method: reset text scaling (`gsettings set org.gnome.desktop.interface text-scaling-factor 1.0`) when using fractional display scaling.",
                 suggestion_zh="建议二选一：若已用显示器分数缩放，可将字体缩放复位为 1.0（`gsettings set org.gnome.desktop.interface text-scaling-factor 1.0`）。",
+                auto_fixable=False,
+                category="scaling",
+            )
+        )
+
+    # CD018: X11 HiDPI display with Xft.dpi stuck at <= 96
+    if (
+        snapshot.session_type == "x11"
+        and snapshot.is_hidpi_setup
+        and snapshot.xft_dpi is not None
+        and snapshot.xft_dpi <= 96.5
+    ):
+        findings.append(
+            Finding(
+                code="CD018",
+                severity="INFO",
+                title_en=f"X11 HiDPI display has `Xft.dpi: {snapshot.xft_dpi:g}` (legacy X11/Tk/Java apps may look tiny)",
+                title_zh=f"X11 高分屏下 `Xft.dpi` 仍为 `{snapshot.xft_dpi:g}`（旧版 X11 / Tk / Java 界面可能极小）",
+                detail_en=(
+                    "X11 applications that read Xresources (`Xft.dpi`) ignore GTK/Qt scaling and render at 96 DPI "
+                    "on 2K/4K screens."
+                ),
+                detail_zh=(
+                    "读取 Xresources（`Xft.dpi`）的旧版 X11、Emacs、Tk 与 Java 应用不会跟随桌面缩放，在 2K/4K 屏上字号会明显偏小。"
+                ),
+                suggestion_en="Set `Xft.dpi: 144` (150%) or `Xft.dpi: 192` (200%) in `~/.Xresources` and run `xrdb -merge ~/.Xresources`.",
+                suggestion_zh="在 `~/.Xresources` 中写入 `Xft.dpi: 144`（150%）或 `192`（200%），并执行 `xrdb -merge ~/.Xresources`。",
                 auto_fixable=False,
                 category="scaling",
             )

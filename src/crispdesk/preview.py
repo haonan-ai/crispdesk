@@ -58,6 +58,11 @@ def render_preview_html(snapshot: DisplaySnapshot) -> str:
     .tag {{ font-size: 0.78rem; color: var(--muted); min-width: 230px; }}
     .ladder p {{ margin: 6px 0; }}
     .mono {{ font-family: monospace; background: rgba(148,163,184,0.12); padding: 10px 12px; border-radius: 6px; overflow-x: auto; }}
+    .sharp-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 8px; }}
+    .pat-box {{ border: 1px solid var(--border); border-radius: 6px; padding: 10px; }}
+    .pat-h {{ height: 34px; background: repeating-linear-gradient(0deg, var(--text) 0 1px, transparent 1px 2px); }}
+    .pat-v {{ height: 34px; background: repeating-linear-gradient(90deg, var(--text) 0 1px, transparent 1px 2px); }}
+    .pat-c {{ height: 34px; background-image: linear-gradient(45deg, var(--text) 25%, transparent 25%), linear-gradient(-45deg, var(--text) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, var(--text) 75%), linear-gradient(-45deg, transparent 75%, var(--text) 75%); background-size: 4px 4px; background-position: 0 0, 0 2px, 2px -2px, -2px 0; }}
   </style>
 </head>
 <body>
@@ -118,6 +123,18 @@ def render_preview_html(snapshot: DisplaySnapshot) -> str:
     <pre class="mono">def crisp_check(scale: float = 1.5) -&gt; str:
     # 中英文混排注释对齐：0O1lI != &gt;= == -&gt; 简体中文显示测试
     return f"scale={{scale:.2f}}x | devicePixelRatio OK"</pre>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0;font-size:1.08rem;">4. 1px 像素锐利度与分数缩放拉伸检测（肉眼一眼辨真假原生缩放）</h2>
+    <p style="color:var(--muted);font-size:0.86rem;margin-top:0;">
+      若浏览器正处于 XWayland 拉伸缩放状态，下面三组 1px 细线与棋盘格会出现明显粗细不均、摩尔纹发灰或边缘虚影；原生 Wayland / 整数 HiDPI 下应条理分明。
+    </p>
+    <div class="sharp-grid">
+      <div class="pat-box"><div class="lbl" style="margin-bottom:6px;">1px 水平细线</div><div class="pat-h"></div></div>
+      <div class="pat-box"><div class="lbl" style="margin-bottom:6px;">1px 垂直细线</div><div class="pat-v"></div></div>
+      <div class="pat-box"><div class="lbl" style="margin-bottom:6px;">2px 棋盘格</div><div class="pat-c"></div></div>
+    </div>
   </div>
 </div>
 <script>

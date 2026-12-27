@@ -267,6 +267,27 @@ class DisplayProbe:
 
         return exp_features, enabled_exts, hinting, aa, text_scale
 
+    def _detect_xft_dpi(self) -> float | None:
+        sources: list[str] = []
+        rc, out = self.run_cmd(["xrdb", "-query"], None)
+        if rc == 0 and out.strip():
+            sources.append(out)
+        xres = self.home_dir / ".Xresources"
+        if xres.is_file():
+            try:
+                sources.append(xres.read_text(encoding="utf-8", errors="ignore"))
+            except OSError:
+                pass
+        for txt in sources:
+            for line in txt.splitlines():
+                m = re.match(r"^\s*Xft\.dpi\s*:\s*([0-9]+(?:\.[0-9]+)?)", line)
+                if m:
+                    try:
+                        return float(m.group(1))
+                    except ValueError:
+                        pass
+        return None
+
     def _detect_env_d(self) -> dict[str, str]:
         env_d = self.home_dir / ".config" / "environment.d"
         found: dict[str, str] = {}
@@ -475,6 +496,7 @@ class DisplayProbe:
         exp_feats, enabled_exts, hinting, aa, text_scale = (
             self._detect_gnome_settings() if desktop == "gnome" else ((), (), "", "", 1.0)
         )
+        xft_dpi = self._detect_xft_dpi() if session == "x11" else None
         env_d_vars = self._detect_env_d()
         merged_env = {**env_d_vars, **self.env}
         font_matches, en_cjk, installed_fonts = self._detect_fonts()
@@ -502,6 +524,7 @@ class DisplayProbe:
             gnome_font_hinting=hinting,
             gnome_font_antialiasing=aa,
             gnome_text_scaling_factor=text_scale,
+            xft_dpi=xft_dpi,
             env_vars=merged_env,
             env_d_vars=env_d_vars,
             font_matches=font_matches,

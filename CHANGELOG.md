@@ -2,6 +2,12 @@
 
 All notable changes to `crispdesk` will be documented in this file.
 
+## [0.4.0] - 2026-12-27
+
+### Added
+- **`CD018` (X11 HiDPI `Xft.dpi` check)**: Probes `xrdb -query` and `~/.Xresources` on X11 sessions and flags when a 2K/4K HiDPI setup is still stuck at `Xft.dpi <= 96` (causing tiny fonts in legacy X11/Tk/Emacs/Java apps).
+- **1px hairline & checkerboard sharpness test in `crispdesk preview`**: Adds pure-CSS 1px horizontal/vertical hairlines and a 2px checkerboard to the offline HTML check card so XWayland fractional-scaling blur/moire is immediately visible to the naked eye.
+
 ## [0.3.0] - 2026-12-27
 
 ### Added
