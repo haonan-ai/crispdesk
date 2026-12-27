@@ -11,15 +11,20 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "src"))
-from crispdesk import __version__
-
 DIST = ROOT / "dist"
 
 
+def _load_version() -> str:
+    sys.path.insert(0, str(ROOT / "src"))
+    from crispdesk import __version__
+
+    return __version__
+
+
 def build_deb() -> Path:
+    version = _load_version()
     DIST.mkdir(parents=True, exist_ok=True)
-    deb_path = DIST / f"crispdesk_{__version__}_all.deb"
+    deb_path = DIST / f"crispdesk_{version}_all.deb"
 
     with tempfile.TemporaryDirectory() as td:
         pkg_root = Path(td) / "pkg"
@@ -54,7 +59,7 @@ def build_deb() -> Path:
 
         control = (
             "Package: crispdesk\n"
-            f"Version: {__version__}\n"
+            f"Version: {version}\n"
             "Section: utils\n"
             "Priority: optional\n"
             "Architecture: all\n"

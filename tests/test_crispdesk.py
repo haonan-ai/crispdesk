@@ -274,7 +274,7 @@ class CrispdeskTests(unittest.TestCase):
             rc2 = main(["doctor", "--json", "--lang", "en"])
         self.assertEqual(rc2, 0)
         parsed = json.loads(buf2.getvalue())
-        self.assertEqual(parsed["version"], "0.2.0")
+        self.assertEqual(parsed["version"], "0.2.1")
         self.assertIn("findings", parsed)
 
     def test_arch_flags_conf_hyprland_cd013_and_kde_cd014(self) -> None:

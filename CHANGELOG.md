@@ -2,6 +2,11 @@
 
 All notable changes to `crispdesk` will be documented in this file.
 
+## [0.2.1] - 2026-12-27
+
+### Fixed
+- Move `crispdesk` version import inside `_load_version()` in `scripts/build_deb.py` so `ruff check scripts` passes cleanly on release CI.
+
 ## [0.2.0] - 2026-12-27
 
 ### Added
