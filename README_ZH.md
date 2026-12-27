@@ -68,6 +68,11 @@ uvx --from git+https://github.com/haonan-ai/crispdesk crispdesk doctor
 - **绝不夹带闭源 Windows/macOS 商业字体**：仅将网页/文档常用的 `Microsoft YaHei`、`PingFang SC`、`SimSun` 映射为本机已安装的开源高清字体（如 `Noto Sans CJK SC`、`HarmonyOS Sans SC` 等）。
 - 每次 `crispdesk fix` 前均自动生成带 SHA-256 校验与 `gsettings` 原值记录的快照，随时 `crispdesk restore latest` 无损撤销。
 
+## Linux 桌面装机第一天姊妹工具（三件套）
+
+- **[`imedoc`](https://github.com/haonan-ai/imedoc)** — 零依赖 Linux 中文输入法体检、一键配齐 Fcitx5/IBus + 雾凇拼音、28 款应用兼容修复与 SHA-256 回滚；
+- **[`dualbootdoc`](https://github.com/haonan-ai/dualbootdoc)** — 零依赖 Windows + Linux 双系统与笔记本休眠只读体检工具（14 条规则：8 小时时间差、NTFS 快速启动锁盘、BitLocker、GRUB/`systemd-boot`、蓝牙重配对、`s2idle` 合盖发烫）+ 安全 Windows `.reg` 生成器。
+
 ## 开源协议
 
 MIT License — 详见 [LICENSE](LICENSE)。

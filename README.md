@@ -94,6 +94,11 @@ uvx --from git+https://github.com/haonan-ai/crispdesk crispdesk doctor
 - Never bundles proprietary Windows/macOS fonts — only maps common document font names (`Microsoft YaHei`, `PingFang SC`, `SimSun`) to crisp open-source fonts already installed on your machine.
 - Every `crispdesk fix` creates a SHA-256 verified backup snapshot (including pre-change `gsettings` values) under `~/.local/share/crispdesk/backups/`.
 
+## Linux Desktop Day-1 Companion Tools
+
+- **[`imedoc`](https://github.com/haonan-ai/imedoc)** — Zero-dependency Linux CJK input method doctor (20 rules across `apt`/`pacman`/`dnf`/`zypper`), one-command Fcitx5/IBus + Rime setup, 28-app compatibility fixer, and SHA-256 rollback.
+- **[`dualbootdoc`](https://github.com/haonan-ai/dualbootdoc)** — Zero-dependency Windows + Linux dual-boot & laptop sleep/wake health doctor (14 rules: 8h clock drift, NTFS Fast Startup lock, BitLocker, GRUB/`systemd-boot`, Bluetooth re-pair, `s2idle`) + safe Windows `.reg` generator.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
