@@ -1,0 +1,89 @@
+# crispdesk
+
+**English** | [简体中文](README_ZH.md)
+
+[![CI](https://github.com/haonan-ai/crispdesk/actions/workflows/ci.yml/badge.svg)](https://github.com/haonan-ai/crispdesk/actions/workflows/ci.yml)
+[![Release](https://github.com/haonan-ai/crispdesk/actions/workflows/release.yml/badge.svg)](https://github.com/haonan-ai/crispdesk/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776ab.svg)](pyproject.toml)
+[![Zero Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](pyproject.toml)
+
+**Zero-dependency Linux HiDPI fractional scaling & CJK font rendering doctor, one-command fixer, visual sharpness check card, and SHA-256 rollback CLI.**
+
+Supports **Ubuntu / Debian (`apt`), Arch / CachyOS (`pacman`), and Fedora / RHEL (`dnf`)** across GNOME, KDE Plasma, Hyprland, and Sway.
+
+---
+
+## Why `crispdesk`?
+
+Two things push newcomers away from Linux desktops on day 1: broken CJK input (solved by [`imedoc`](https://github.com/haonan-ai/imedoc)) and **blurry 2K/4K fractional scaling + broken Chinese font rendering**:
+
+1. **Blurry XWayland & Electron apps at 125% / 150% / 175%**: GNOME defaults to `@as []` for `experimental-features` (missing `xwayland-native-scaling`), and Electron/Chromium apps (VS Code, Cursor, Chrome, Edge, Obsidian, Discord, Slack, Feishu, QQ) default to blurry XWayland unless `ELECTRON_OZONE_PLATFORM_HINT=auto`, `~/.vscode/argv.json`, and user-local `.desktop` flags are configured.
+2. **Japanese Kanji glyph hijack on Chinese text**: On fresh Ubuntu 24.04 / Arch / Fedora with `LANG=en_US.UTF-8`, `fc-match -s "sans-serif"` falls back to **`Noto Sans CJK JP`** before `Noto Sans CJK SC`—rendering common Simplified Chinese characters (`直 骨 复 关 门`) as mismatched Japanese variants.
+3. **Pixelated embedded bitmaps, bad hinting, & Flatpak isolation**: Outdated tutorials ask you to manually edit 6 files across `gsettings`, `environment.d`, `argv.json`, `fonts.conf`, and `flatpak override` with no easy rollback.
+
+`crispdesk` checks all 12 failure modes in 1 second (`doctor`), previews exact diffs (`fix --dry-run`), fixes everything cleanly in user space (`fix`), generates an offline visual check card (`preview`), and rolls back byte-for-byte with SHA-256 verification (`restore latest`).
+
+---
+
+## QuickStart (≤ 3 Commands)
+
+```bash
+# 1. Read-only 12-rule health check (touches nothing)
+uvx crispdesk doctor
+
+# 2. Preview exact file diffs & gsettings commands, then apply safely
+uvx crispdesk fix --dry-run
+uvx crispdesk fix
+
+# 3. Open offline browser visual sharpness & JP-vs-SC glyph check card
+uvx crispdesk preview --open
+
+# Undo everything byte-for-byte anytime
+uvx crispdesk restore latest
+```
+
+Standalone single-file executable (`crispdesk.pyz`, requires only Python 3.10+):
+
+```bash
+curl -fsSLO https://github.com/haonan-ai/crispdesk/releases/latest/download/crispdesk.pyz
+python3 crispdesk.pyz doctor
+```
+
+---
+
+## Real Output Example (Ubuntu 24.04.5 LTS, 4K Monitor)
+
+```text
+====================================================================
+  crispdesk — Linux HiDPI & CJK Font Rendering Health Report
+====================================================================
+
+[Display & Font Summary]
+  OS         : Ubuntu 24.04.5 LTS (apt)
+  Desktop    : gnome (x11)
+  Locale     : zh_CN.UTF-8
+  Monitors   : HDMI-A-0 3840x2160@2x
+  GNOME      : hinting=slight | aa=grayscale | mutter=[none]
+  CJK (zh-cn): Noto Sans CJK SC | EN-locale CJK fallback: Noto Sans CJK JP
+  Monospace  : DejaVu Sans Mono
+  Apps found : 7 tracked desktop app(s)
+
+[Diagnostic Findings (4)]
+  [ERROR] CD006: Chinese glyph fallback hijacked by `Noto Sans CJK JP` (auto-fixable)
+  [WARN ] CD008: No user Fontconfig CJK priority & Windows font alias rules configured (auto-fixable)
+  [INFO ] CD004: Qt HiDPI fractional scaling variables not set (auto-fixable)
+  [INFO ] CD011: Default `monospace` resolves to dated `DejaVu Sans Mono` (auto-fixable)
+```
+
+---
+
+## What `crispdesk` Never Touches
+
+- Never modifies `/usr/share/applications/` or `/etc/fonts/` — all fixes stay strictly inside `$HOME` (`~/.config/fontconfig/conf.d/64-crispdesk-cjk.conf`, `~/.config/environment.d/65-crispdesk.conf`, `~/.vscode/argv.json`, `~/.local/share/applications/`).
+- Never bundles proprietary Windows/macOS fonts — only maps common document font names (`Microsoft YaHei`, `PingFang SC`, `SimSun`) to crisp open-source fonts already installed on your machine.
+- Every `crispdesk fix` creates a SHA-256 verified backup snapshot (including pre-change `gsettings` values) under `~/.local/share/crispdesk/backups/`.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

@@ -1,0 +1,380 @@
+"""Structured 12-rule Linux HiDPI scaling & CJK font rendering diagnostic engine."""
+
+from __future__ import annotations
+
+from crispdesk.i18n import pick
+from crispdesk.models import DisplaySnapshot, Finding
+
+GOOD_CJK_SC_FAMILIES = (
+    "Noto Sans CJK SC",
+    "Source Han Sans CN",
+    "Source Han Sans SC",
+    "HarmonyOS Sans SC",
+    "Alibaba PuHuiTi",
+    "Sarasa Gothic SC",
+    "Sarasa UI SC",
+    "LXGW WenKai",
+    "PingFang SC",
+    "WenQuanYi Micro Hei",
+)
+
+BAD_JP_OR_LEGACY_TOKENS = (
+    "cjk jp",
+    "cjk kr",
+    "cjk hk",
+    "cjk tc",
+    "ar pl",
+    "uming",
+    "ukai",
+    "droid sans fallback",
+    "dejavu",
+)
+
+
+def _font_install_cmd(pkg_manager: str) -> str:
+    if pkg_manager == "pacman":
+        return "sudo pacman -S --needed noto-fonts noto-fonts-cjk noto-fonts-emoji"
+    if pkg_manager == "dnf":
+        return "sudo dnf install google-noto-sans-cjk-fonts google-noto-serif-cjk-fonts"
+    return "sudo apt install fonts-noto-cjk fonts-noto-color-emoji"
+
+
+def run_diagnostics(snapshot: DisplaySnapshot) -> list[Finding]:
+    """Evaluate all 12 HiDPI scaling and CJK font rendering rules."""
+    findings: list[Finding] = []
+    is_wayland = snapshot.session_type == "wayland"
+
+    # CD001: GNOME Wayland missing xwayland-native-scaling / scale-monitor-framebuffer
+    if snapshot.desktop == "gnome" and is_wayland:
+        feats = set(snapshot.gnome_experimental_features)
+        missing = [f for f in ("scale-monitor-framebuffer", "xwayland-native-scaling") if f not in feats]
+        if missing:
+            sev = "ERROR" if (snapshot.has_fractional_scaling or snapshot.is_hidpi_setup) else "WARN"
+            findings.append(
+                Finding(
+                    code="CD001",
+                    severity=sev,
+                    title_en=f"GNOME Mutter missing crisp scaling feature(s): {', '.join(missing)}",
+                    title_zh=f"GNOME 缺少高分屏原生清晰缩放开关：{', '.join(missing)}",
+                    detail_en=(
+                        "Without `xwayland-native-scaling`, GNOME fractional scaling (125%/150%/175%) renders "
+                        "XWayland apps at 1x and stretches them blurry like 720p."
+                    ),
+                    detail_zh=(
+                        "未启用 `xwayland-native-scaling` 时，GNOME 开启 125%/150%/175% 分数缩放会把 "
+                        "XWayland 应用按低分辨率渲染再强行拉伸，导致界面明显发糊。"
+                    ),
+                    suggestion_en="Run `crispdesk fix` to enable `scale-monitor-framebuffer` and `xwayland-native-scaling`.",
+                    suggestion_zh="运行 `crispdesk fix` 一键启用 `scale-monitor-framebuffer` 与 `xwayland-native-scaling`。",
+                    auto_fixable=True,
+                    category="scaling",
+                )
+            )
+
+    # CD002: Missing ELECTRON_OZONE_PLATFORM_HINT=auto in environment.d
+    if is_wayland and snapshot.env_d_vars.get("ELECTRON_OZONE_PLATFORM_HINT") not in {"auto", "wayland"}:
+        findings.append(
+            Finding(
+                code="CD002",
+                severity="WARN",
+                title_en="`ELECTRON_OZONE_PLATFORM_HINT=auto` not persisted in `~/.config/environment.d/`",
+                title_zh="未在 `~/.config/environment.d/` 持久化 `ELECTRON_OZONE_PLATFORM_HINT=auto`",
+                detail_en=(
+                    "Electron apps (VS Code, Cursor, Obsidian, Discord, Slack, Feishu, QQ) default to blurry "
+                    "XWayland unless Ozone native Wayland hint is exported."
+                ),
+                detail_zh=(
+                    "VS Code、Cursor、Obsidian、Discord、飞书、QQ 等 Electron 应用默认走 XWayland 渲染，"
+                    "高分屏下发糊；配置该环境变量后可自动启用原生 Wayland 清晰渲染。"
+                ),
+                suggestion_en="Run `crispdesk fix` to write `~/.config/environment.d/65-crispdesk.conf`.",
+                suggestion_zh="运行 `crispdesk fix` 自动写入 `~/.config/environment.d/65-crispdesk.conf`。",
+                auto_fixable=True,
+                category="scaling",
+            )
+        )
+
+    # CD003: Installed Electron/Chromium apps & VS Code missing native Wayland flags
+    blurry_apps = [
+        a for a in snapshot.installed_apps if a.category in {"electron", "chromium"} and not a.has_wayland_flag
+    ]
+    vscode_needs_argv = snapshot.vscode_argv_path is not None and not snapshot.vscode_has_wayland
+    if is_wayland and (blurry_apps or vscode_needs_argv):
+        names = [a.display_name for a in blurry_apps]
+        if vscode_needs_argv and "VS Code (argv.json)" not in names:
+            names.append("VS Code (~/.vscode/argv.json)")
+        findings.append(
+            Finding(
+                code="CD003",
+                severity="WARN",
+                title_en=f"{len(names)} Electron/Chromium app(s) lack native Wayland scaling flags",
+                title_zh=f"检测到 {len(names)} 个 Electron/Chromium 应用缺少原生 Wayland 清晰缩放参数",
+                detail_en=f"Affected: {', '.join(names)}. These apps frequently render blurry on fractional HiDPI displays.",
+                detail_zh=f"受影响应用：{', '.join(names)}。在高分屏或分数缩放下极易出现文字与界面发虚。",
+                suggestion_en="Run `crispdesk fix` to add safe user-local overrides (`~/.local/share/applications/` & `argv.json`).",
+                suggestion_zh="运行 `crispdesk fix` 自动写入用户态无损覆盖（不修改系统 `/usr/share/applications`）。",
+                auto_fixable=True,
+                category="apps",
+            )
+        )
+
+    # CD004: Missing Qt HiDPI environment variables (WPS Office, WeChat, Telegram, Qt apps)
+    has_qt_apps = any(a.category == "qt" for a in snapshot.installed_apps)
+    qt_ok = snapshot.env_d_vars.get("QT_ENABLE_HIGHDPI_SCALING") == "1"
+    if (snapshot.is_hidpi_setup or has_qt_apps) and not qt_ok:
+        findings.append(
+            Finding(
+                code="CD004",
+                severity="INFO",
+                title_en="Qt HiDPI fractional scaling variables not set (`QT_ENABLE_HIGHDPI_SCALING=1`)",
+                title_zh="未配置 Qt 高分屏缩放变量（影响 WPS / 微信 / Telegram 等 Qt 应用）",
+                detail_en="Without `QT_ENABLE_HIGHDPI_SCALING=1` and `PassThrough` rounding, Qt5/Qt6 apps can appear tiny or blurry on 125%/150% screens.",
+                detail_zh="未开启 `QT_ENABLE_HIGHDPI_SCALING=1` 与 `PassThrough` 策略时，WPS、微信、Telegram 等 Qt 软件在 125%/150% 缩放下常偏小或模糊。",
+                suggestion_en="Run `crispdesk fix` to configure Qt HiDPI variables cleanly in `environment.d`.",
+                suggestion_zh="运行 `crispdesk fix` 自动写入 Qt 高分屏环境变量。",
+                auto_fixable=True,
+                category="scaling",
+            )
+        )
+
+    # CD005: JetBrains IDE Wayland hint
+    jb_apps = [a for a in snapshot.installed_apps if a.category == "jetbrains"]
+    if is_wayland and jb_apps:
+        findings.append(
+            Finding(
+                code="CD005",
+                severity="INFO",
+                title_en="JetBrains IDE detected on Wayland (verify native `WLToolkit` for sharp fonts)",
+                title_zh="检测到 JetBrains IDE（建议启用原生 `WLToolkit` 消除 XWayland 发糊）",
+                detail_en="JetBrains IDEs run via XWayland by default unless `-Dawt.toolkit.name=WLToolkit` is added in Custom VM Options.",
+                detail_zh="JetBrains IDE 默认走 XWayland，在 150% 缩放下代码发糊；在 Help -> Edit Custom VM Options 中加入 `-Dawt.toolkit.name=WLToolkit` 即可切原生 Wayland。",
+                suggestion_en="Add `-Dawt.toolkit.name=WLToolkit` in IDE Custom VM Options (requires JBR 21+).",
+                suggestion_zh="在 IDE 菜单 Help -> Edit Custom VM Options 中添加 `-Dawt.toolkit.name=WLToolkit` 后重启。",
+                auto_fixable=False,
+                category="apps",
+            )
+        )
+
+    # CD006: Japanese / Korean / legacy CJK glyph hijack (REAL bug on English-locale Ubuntu/Arch/Fedora!)
+    en_cjk = snapshot.en_locale_cjk_fallback
+    zh_match = snapshot.font_matches.get("sans-serif:lang=zh-cn")
+    en_cjk_bad = bool(en_cjk) and any(tok in en_cjk.lower() for tok in BAD_JP_OR_LEGACY_TOKENS)
+    zh_bad = zh_match is not None and any(tok in zh_match.family.lower() for tok in BAD_JP_OR_LEGACY_TOKENS)
+    if en_cjk_bad or zh_bad:
+        culprit = zh_match.family if (zh_bad and zh_match) else en_cjk
+        findings.append(
+            Finding(
+                code="CD006",
+                severity="ERROR",
+                title_en=f"Chinese glyph fallback hijacked by `{culprit}` (causes mismatched JP/legacy glyphs)",
+                title_zh=f"检测到中文字体回退被 `{culprit}` 劫持（导致「直/骨/复/关/门」显示为怪异日文字形）",
+                detail_en=(
+                    f"Fontconfig resolves CJK fallback to `{culprit}` instead of Simplified Chinese (`SC`). "
+                    "Apps without explicit `lang=zh-cn` tags render broken/Japanese Han variants."
+                ),
+                detail_zh=(
+                    f"Fontconfig 在默认/英文 Locale 下将中文优先回退到了 `{culprit}` 而非简体中文（SC）字形，"
+                    "导致终端、浏览器和桌面界面里的常用汉字变形、粗细不一。"
+                ),
+                suggestion_en="Run `crispdesk fix` to install `~/.config/fontconfig/conf.d/64-crispdesk-cjk.conf` and rebuild `fc-cache`.",
+                suggestion_zh="运行 `crispdesk fix` 生成简体中文优先的 Fontconfig 规则并自动刷新字体缓存。",
+                auto_fixable=True,
+                category="fontconfig",
+            )
+        )
+
+    # CD007: Missing modern high-quality CJK font family
+    has_good_cjk = any(fam in snapshot.installed_font_families for fam in GOOD_CJK_SC_FAMILIES)
+    if snapshot.installed_font_families and not has_good_cjk:
+        cmd = _font_install_cmd(snapshot.pkg_manager)
+        findings.append(
+            Finding(
+                code="CD007",
+                severity="ERROR",
+                title_en="No modern Simplified Chinese CJK font installed (e.g. Noto Sans CJK SC / HarmonyOS Sans)",
+                title_zh="未检测到现代高质量简体中文字体（如 Noto Sans CJK SC / 思源黑体 / 鸿蒙黑体）",
+                detail_en="Without modern outline CJK fonts, Linux falls back to coarse bitmap or dated serif fonts.",
+                detail_zh="缺少现代矢量中文字体会导致系统与网页中文显示为锯齿点阵或难看的老旧宋体。",
+                suggestion_en=f"Install Noto CJK fonts: `{cmd}`",
+                suggestion_zh=f"安装高质量开源 CJK 字体：`{cmd}`",
+                auto_fixable=False,
+                category="fontconfig",
+            )
+        )
+
+    # CD008: Missing crispdesk / user CJK fontconfig priority + Windows font aliases
+    has_user_cjk_conf = any("crispdesk" in f or "cjk" in f.lower() for f in snapshot.user_fontconfig_files) or (
+        "Microsoft YaHei" in snapshot.user_fontconfig_text and "embeddedbitmap" in snapshot.user_fontconfig_text
+    )
+    if not has_user_cjk_conf:
+        findings.append(
+            Finding(
+                code="CD008",
+                severity="WARN",
+                title_en="No user Fontconfig CJK priority & Windows font alias rules configured",
+                title_zh="尚未配置用户态 Fontconfig 中文渲染优化与 Windows 常见字体（微软雅黑/宋体/苹方）平替规则",
+                detail_en=(
+                    "Without explicit user fontconfig rules, embedded bitmaps stay enabled and web/Office docs "
+                    "requesting Microsoft YaHei, SimSun, or PingFang SC fall back inconsistently."
+                ),
+                detail_zh=(
+                    "缺少用户态 Fontconfig 规则时，部分字体的内嵌点阵会导致 12–16px 中文发虚锯齿，"
+                    "且网页/WPS 文档里的微软雅黑、宋体、苹方容易回退错乱。"
+                ),
+                suggestion_en="Run `crispdesk fix` to write `~/.config/fontconfig/conf.d/64-crispdesk-cjk.conf`.",
+                suggestion_zh="运行 `crispdesk fix` 生成安全可回滚的 Fontconfig 配置并刷新缓存。",
+                auto_fixable=True,
+                category="fontconfig",
+            )
+        )
+
+    # CD009: Heavy hinting (`full`) or embeddedbitmap=true degrades CJK clarity
+    if snapshot.gnome_font_hinting == "full":
+        findings.append(
+            Finding(
+                code="CD009",
+                severity="WARN",
+                title_en="GNOME font hinting is set to `full` (distorts CJK strokes)",
+                title_zh="GNOME 字体微调（Hinting）当前为 `full`，易导致中文笔画粘连变形",
+                detail_en="FreeType `full` hinting snaps CJK stems aggressively; `slight` preserves clean stroke weight.",
+                detail_zh="FreeType `full` 微调对复杂汉字笔画破坏严重，切换为 `slight` 可显著改善字形均匀度。",
+                suggestion_en="Run `crispdesk fix` to switch hinting to `slight`.",
+                suggestion_zh="运行 `crispdesk fix` 将字体微调切换为 `slight`。",
+                auto_fixable=True,
+                category="fontconfig",
+            )
+        )
+
+    # CD010: Subpixel antialiasing mismatch (1080p 1x LCD vs HiDPI)
+    if snapshot.desktop == "gnome" and snapshot.gnome_font_antialiasing:
+        if not snapshot.is_hidpi_setup and snapshot.gnome_font_antialiasing == "grayscale":
+            findings.append(
+                Finding(
+                    code="CD010",
+                    severity="INFO",
+                    title_en="Standard 1x display using `grayscale` antialiasing (subpixel `rgba` looks sharper on 1080p LCD)",
+                    title_zh="标准 1x 屏幕当前使用 `grayscale` 灰度抗锯齿（1080p 屏切 `rgba` 次像素渲染更锐利）",
+                    detail_en="On non-HiDPI 1080p LCD screens, `rgba` subpixel antialiasing triples horizontal resolution and reduces fuzziness.",
+                    detail_zh="在 1080p 等非高分屏上，启用 `rgba` 次像素渲染可大幅减少文字发虚；若是 2K/4K 高分屏或 OLED 则保持 `grayscale` 更佳。",
+                    suggestion_en="Run `crispdesk fix --profile 1080p` (or `--profile hidpi` if you use a 2K/4K/OLED display).",
+                    suggestion_zh="1080p 屏可运行 `crispdesk fix --profile 1080p`；2K/4K/OLED 屏请用 `--profile hidpi`。",
+                    auto_fixable=True,
+                    category="fontconfig",
+                )
+            )
+        elif snapshot.is_hidpi_setup and snapshot.gnome_font_antialiasing == "rgba":
+            findings.append(
+                Finding(
+                    code="CD010",
+                    severity="INFO",
+                    title_en="HiDPI display using `rgba` subpixel antialiasing (can cause color fringing under fractional scaling)",
+                    title_zh="高分屏当前开启了 `rgba` 次像素抗锯齿（分数缩放或 OLED 下易产生彩边）",
+                    detail_en="HiDPI and OLED displays look cleaner with `grayscale` antialiasing and `slight` hinting.",
+                    detail_zh="2K/4K 高分屏与 OLED 屏幕使用 `grayscale` 灰度抗锯齿可消除文字边缘彩边发虚。",
+                    suggestion_en="Run `crispdesk fix --profile hidpi` to switch to `grayscale`.",
+                    suggestion_zh="运行 `crispdesk fix --profile hidpi` 切换为纯净灰度抗锯齿。",
+                    auto_fixable=True,
+                    category="fontconfig",
+                )
+            )
+
+    # CD011: Dated monospace fallback (`DejaVu Sans Mono`)
+    mono = snapshot.font_matches.get("monospace")
+    if mono and "dejavu" in mono.family.lower():
+        findings.append(
+            Finding(
+                code="CD011",
+                severity="INFO",
+                title_en=f"Default `monospace` resolves to dated `{mono.family}`",
+                title_zh=f"系统默认等宽字体 `monospace` 仍为老旧的 `{mono.family}`",
+                detail_en="Modern code fonts (JetBrains Mono / Ubuntu Sans Mono / Noto Sans Mono + CJK fallback) read far cleaner in terminals & IDEs.",
+                detail_zh="`DejaVu Sans Mono` 字符偏宽且中文混排对齐差；搭配现代等宽字体 + `Noto Sans Mono CJK SC` 兜底阅读体验提升明显。",
+                suggestion_en="Run `crispdesk fix` to prioritize modern installed monospace + CJK mono fallback in Fontconfig.",
+                suggestion_zh="运行 `crispdesk fix` 自动优先使用本机已装现代等宽字体并补齐中文等宽兜底。",
+                auto_fixable=True,
+                category="fontconfig",
+            )
+        )
+
+    # CD012: Flatpak apps ignoring ~/.config/fontconfig
+    if snapshot.flatpak_installed and not snapshot.flatpak_has_fontconfig_ro:
+        findings.append(
+            Finding(
+                code="CD012",
+                severity="WARN",
+                title_en="Flatpak sandbox does not expose `~/.config/fontconfig` (Flatpak apps ignore your font fixes)",
+                title_zh="Flatpak 沙盒未挂载 `~/.config/fontconfig`，导致 Flatpak 应用无视你的字体优化",
+                detail_en="Without `xdg-config/fontconfig:ro`, Flatpak apps keep rendering broken JP/legacy CJK glyphs.",
+                detail_zh="未授权只读挂载时，Flatpak 版微信、Obsidian、Chrome 等应用会完全忽略用户字体配置。",
+                suggestion_en="Run `crispdesk fix` (executes `flatpak override --user --filesystem=xdg-config/fontconfig:ro`).",
+                suggestion_zh="运行 `crispdesk fix` 一键授权 Flatpak 只读读取用户 Fontconfig。",
+                auto_fixable=True,
+                category="flatpak",
+            )
+        )
+
+    if not findings:
+        findings.append(
+            Finding(
+                code="CD000",
+                severity="OK",
+                title_en="Display scaling, Wayland apps, and CJK font rendering look healthy!",
+                title_zh="高分屏缩放、Wayland 应用与中文字体渲染均状态健康！",
+                detail_en="Zero HiDPI blur traps or CJK glyph hijack issues detected.",
+                detail_zh="未检测到分数缩放发糊陷阱或中文字形劫持问题。",
+            )
+        )
+    return findings
+
+
+def render_doctor_report(snapshot: DisplaySnapshot, findings: list[Finding], *, lang: str = "en") -> str:
+    lines: list[str] = [
+        "=" * 68,
+        pick(lang, "  crispdesk — Linux HiDPI & CJK Font Rendering Health Report", "  crispdesk — Linux 高分屏缩放与中文字体渲染体检报告"),
+        "=" * 68,
+        "",
+        pick(lang, "[Display & Font Summary]", "[系统显示与字体概览]"),
+        f"  OS         : {snapshot.os_name} ({snapshot.pkg_manager})",
+        f"  Desktop    : {snapshot.desktop} ({snapshot.session_type})",
+        f"  Locale     : {snapshot.locale or 'unset'}",
+    ]
+    if snapshot.monitors:
+        mon_desc = ", ".join(
+            f"{m.connector} {m.width}x{m.height}@{m.scale:g}x" for m in snapshot.monitors
+        )
+        lines.append(f"  Monitors   : {mon_desc}")
+    else:
+        lines.append("  Monitors   : (not detected / headless)")
+    if snapshot.desktop == "gnome":
+        feats = ", ".join(snapshot.gnome_experimental_features) or "none"
+        lines.append(
+            f"  GNOME      : hinting={snapshot.gnome_font_hinting or '?'} | aa={snapshot.gnome_font_antialiasing or '?'} | mutter=[{feats}]"
+        )
+    zh_m = snapshot.font_matches.get("sans-serif:lang=zh-cn")
+    en_cjk = snapshot.en_locale_cjk_fallback or "(none)"
+    mono_m = snapshot.font_matches.get("monospace")
+    lines.append(f"  CJK (zh-cn): {zh_m.family if zh_m else 'unknown'} | EN-locale CJK fallback: {en_cjk}")
+    lines.append(f"  Monospace  : {mono_m.family if mono_m else 'unknown'}")
+    lines.append(f"  Apps found : {len(snapshot.installed_apps)} tracked desktop app(s)")
+    lines.append("")
+    lines.append(pick(lang, f"[Diagnostic Findings ({len(findings)})]", f"[诊断结果（共 {len(findings)} 项）]"))
+    for f in findings:
+        tag = f"[{f.severity:<5}] {f.code}"
+        title = f.title_zh if lang == "zh" else f.title_en
+        detail = f.detail_zh if lang == "zh" else f.detail_en
+        sug = f.suggestion_zh if lang == "zh" else f.suggestion_en
+        auto = pick(lang, " (auto-fixable)", "（可一键修复）") if f.auto_fixable else ""
+        lines.append(f"  {tag}: {title}{auto}")
+        lines.append(f"          {detail}")
+        if sug:
+            lines.append(f"          -> {sug}")
+    if any(f.auto_fixable for f in findings):
+        lines.append("")
+        lines.append(
+            pick(
+                lang,
+                "Next step: Preview exact diffs with `crispdesk fix --dry-run`, or apply safely with `crispdesk fix`.",
+                "下一步：运行 `crispdesk fix --dry-run` 预览完整改动，确认后运行 `crispdesk fix` 一键无损修复（支持 `crispdesk restore latest` 回滚）。",
+            )
+        )
+    return "\n".join(lines)

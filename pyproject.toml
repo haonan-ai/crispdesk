@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "crispdesk"
+version = "0.1.0"
+description = "Zero-dependency Linux HiDPI fractional scaling & CJK font rendering doctor, one-command fixer, visual sharpness check card, and SHA-256 rollback CLI."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+  {name = "haonan-ai", email = "100451453+haonan-ai@users.noreply.github.com"}
+]
+requires-python = ">=3.10"
+keywords = [
+  "linux",
+  "ubuntu",
+  "archlinux",
+  "fedora",
+  "hidpi",
+  "wayland",
+  "xwayland",
+  "fontconfig",
+  "cjk",
+  "fractional-scaling",
+  "electron",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: End Users/Desktop",
+  "Intended Audience :: Developers",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Desktop Environment",
+  "Topic :: System :: Systems Administration",
+  "Topic :: Utilities",
+]
+dependencies = []
+
+[project.scripts]
+crispdesk = "crispdesk.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/haonan-ai/crispdesk"
+Repository = "https://github.com/haonan-ai/crispdesk"
+Issues = "https://github.com/haonan-ai/crispdesk/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+crispdesk = ["py.typed"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
