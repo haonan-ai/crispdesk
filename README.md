@@ -32,7 +32,7 @@ Two things push newcomers away from Linux desktops on day 1: broken CJK input (s
 ## QuickStart (≤ 3 Commands)
 
 ```bash
-# 1. Read-only 18-rule health check (touches nothing)
+# 1. Read-only 20-rule health check (touches nothing)
 uvx crispdesk doctor
 
 # 2. Preview exact file diffs & gsettings commands, then apply safely

@@ -432,14 +432,29 @@ class DisplayProbe:
                 )
         return found
 
-    def _detect_flatpak(self) -> tuple[bool, bool]:
+    def _detect_flatpak(self) -> tuple[bool, bool, bool]:
         if self.run_cmd is default_run_cmd and not shutil.which("flatpak"):
-            return False, False
+            return False, False, False
         rc, out = self.run_cmd(["flatpak", "override", "--user", "--show"], None)
         if rc == 127:
-            return False, False
+            return False, False, False
         has_fc = "xdg-config/fontconfig" in out
-        return True, has_fc
+        has_ozone = "ELECTRON_OZONE_PLATFORM_HINT=" in out
+        return True, has_fc, has_ozone
+
+    def _detect_steam(self) -> bool:
+        steam_desktops = ("steam.desktop", "steam-native.desktop", "com.valvesoftware.Steam.desktop")
+        dirs = [
+            self._sys_path("/usr/share/applications"),
+            self._sys_path("/usr/local/share/applications"),
+            self._sys_path("/var/lib/flatpak/exports/share/applications"),
+            self.home_dir / ".local" / "share" / "applications",
+        ]
+        for d in dirs:
+            for name in steam_desktops:
+                if (d / name).is_file():
+                    return True
+        return (self.home_dir / ".local" / "share" / "Steam").is_dir()
 
     def _infer_graphical_session(self, os_id: str, desktop: str) -> str | None:
         gdm_conf = self._sys_path("/etc/gdm3/custom.conf")
@@ -509,7 +524,8 @@ class DisplayProbe:
         if not vscode_wl and any(tok in flags_conf.get("code-flags.conf", "") for tok in _WAYLAND_FLAG_TOKENS):
             vscode_wl = True
         apps = self._detect_apps(flags_conf)
-        fp_installed, fp_fc = self._detect_flatpak()
+        fp_installed, fp_fc, fp_ozone = self._detect_flatpak()
+        steam_installed = self._detect_steam()
 
         return DisplaySnapshot(
             os_id=os_id,
@@ -542,5 +558,7 @@ class DisplayProbe:
             sway_conf_text=sway_conf,
             flatpak_installed=fp_installed,
             flatpak_has_fontconfig_ro=fp_fc,
+            flatpak_has_ozone_hint=fp_ozone,
+            steam_installed=steam_installed,
             home_dir=self.home_dir,
         )

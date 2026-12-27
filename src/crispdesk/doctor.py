@@ -1,4 +1,4 @@
-"""Structured 18-rule Linux HiDPI scaling & CJK font rendering diagnostic engine."""
+"""Structured 20-rule Linux HiDPI scaling & CJK font rendering diagnostic engine."""
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ def _font_install_cmd(pkg_manager: str) -> str:
 
 
 def run_diagnostics(snapshot: DisplaySnapshot) -> list[Finding]:
-    """Evaluate all 18 HiDPI scaling and CJK font rendering rules."""
+    """Evaluate all 20 HiDPI scaling and CJK font rendering rules."""
     findings: list[Finding] = []
     is_wayland = snapshot.session_type == "wayland"
 
@@ -463,6 +463,58 @@ def run_diagnostics(snapshot: DisplaySnapshot) -> list[Finding]:
                 suggestion_zh="在 `~/.Xresources` 中写入 `Xft.dpi: 144`（150%）或 `192`（200%），并执行 `xrdb -merge ~/.Xresources`。",
                 auto_fixable=False,
                 category="scaling",
+            )
+        )
+
+    # CD019: Flatpak Electron/Chromium apps ignore host environment.d without Flatpak Ozone override
+    if is_wayland and snapshot.flatpak_installed and not snapshot.flatpak_has_ozone_hint:
+        findings.append(
+            Finding(
+                code="CD019",
+                severity="INFO",
+                title_en="Flatpak sandbox lacks `ELECTRON_OZONE_PLATFORM_HINT=auto` override (Flatpak Electron apps stay blurry)",
+                title_zh="Flatpak 沙盒未配置 `ELECTRON_OZONE_PLATFORM_HINT=auto`（Flatpak 版 Electron 应用会退回发糊）",
+                detail_en=(
+                    "Flatpak apps do not inherit `~/.config/environment.d/`; Flatpak Obsidian, Discord, Slack, and VS Code "
+                    "fall back to blurry XWayland unless the user Flatpak override exports `ELECTRON_OZONE_PLATFORM_HINT=auto`."
+                ),
+                detail_zh=(
+                    "Flatpak 沙盒不会继承 `~/.config/environment.d/`，导致 Flatpak 版 Obsidian、Discord、Slack、VS Code "
+                    "在分数缩放下继续走 XWayland 发糊。"
+                ),
+                suggestion_en="Run `crispdesk fix` (executes `flatpak override --user --env=ELECTRON_OZONE_PLATFORM_HINT=auto`).",
+                suggestion_zh="运行 `crispdesk fix` 一键写入 Flatpak 用户态 Ozone 原生 Wayland 变量。",
+                auto_fixable=True,
+                category="flatpak",
+            )
+        )
+
+    # CD020: Steam client HiDPI scaling trap (`STEAM_FORCE_DESKTOPUI_SCALING`)
+    if (
+        snapshot.is_hidpi_setup
+        and snapshot.steam_installed
+        and not snapshot.env_vars.get("STEAM_FORCE_DESKTOPUI_SCALING")
+    ):
+        max_scale = max((m.scale for m in snapshot.monitors), default=1.5)
+        rec_scale = f"{max_scale:g}" if max_scale > 1.05 else "1.5"
+        findings.append(
+            Finding(
+                code="CD020",
+                severity="INFO",
+                title_en="Steam detected on HiDPI display without `STEAM_FORCE_DESKTOPUI_SCALING` (UI may look tiny)",
+                title_zh="高分屏下检测到 Steam 且未设置 `STEAM_FORCE_DESKTOPUI_SCALING`（界面字体可能极小）",
+                detail_en=(
+                    "Steam's Linux client often ignores fractional/HiDPI scaling on 2K/4K monitors unless "
+                    "`STEAM_FORCE_DESKTOPUI_SCALING` is set explicitly."
+                ),
+                detail_zh=(
+                    "Steam Linux 客户端在 2K/4K 屏上经常无视桌面缩放倍率导致界面极小，显式设置 "
+                    "`STEAM_FORCE_DESKTOPUI_SCALING` 后可立刻恢复清晰比例。"
+                ),
+                suggestion_en=f"Set `STEAM_FORCE_DESKTOPUI_SCALING={rec_scale}` in `~/.config/environment.d/65-crispdesk.conf` or Steam's `.desktop` `Exec=` line.",
+                suggestion_zh=f"在 `~/.config/environment.d/` 或 Steam 启动命令中添加 `STEAM_FORCE_DESKTOPUI_SCALING={rec_scale}` 后重启 Steam。",
+                auto_fixable=False,
+                category="apps",
             )
         )
 

@@ -2,6 +2,12 @@
 
 All notable changes to `crispdesk` will be documented in this file.
 
+## [0.5.0] - 2026-12-27
+
+### Added
+- **`CD019` (Flatpak Electron Ozone passthrough)**: Detects when Flatpak is installed on Wayland without `ELECTRON_OZONE_PLATFORM_HINT=auto` in user overrides, and automatically plans `flatpak override --user --env=ELECTRON_OZONE_PLATFORM_HINT=auto` in `crispdesk fix`.
+- **`CD020` (Steam HiDPI scaling check)**: Detects Steam (native or Flatpak) on 2K/4K HiDPI displays when `STEAM_FORCE_DESKTOPUI_SCALING` is unset and suggests the exact monitor-matched scaling factor.
+
 ## [0.4.0] - 2026-12-27
 
 ### Added

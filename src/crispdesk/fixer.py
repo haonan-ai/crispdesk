@@ -260,6 +260,17 @@ def plan_fixes(
                 )
             )
 
+    if include_apps and is_wayland and snapshot.flatpak_installed and not snapshot.flatpak_has_ozone_hint:
+        cmd_actions.append(
+            CommandAction(
+                action_id="flatpak:ozone-hint",
+                category="flatpak",
+                command=("flatpak", "override", "--user", "--env=ELECTRON_OZONE_PLATFORM_HINT=auto"),
+                description_en="Export `ELECTRON_OZONE_PLATFORM_HINT=auto` into user Flatpak sandbox",
+                description_zh="向用户态 Flatpak 沙盒注入 `ELECTRON_OZONE_PLATFORM_HINT=auto`",
+            )
+        )
+
     # 2. environment.d HiDPI & Electron Ozone variables
     if include_scaling:
         env_path = snapshot.home_dir / ".config" / "environment.d" / "65-crispdesk.conf"

@@ -81,6 +81,8 @@ class DisplaySnapshot:
     sway_conf_text: str = ""
     flatpak_installed: bool = False
     flatpak_has_fontconfig_ro: bool = False
+    flatpak_has_ozone_hint: bool = False
+    steam_installed: bool = False
     home_dir: Path = field(default_factory=Path.home)
 
     @property
@@ -127,6 +129,8 @@ class DisplaySnapshot:
             "vscode_has_wayland": self.vscode_has_wayland,
             "flatpak_installed": self.flatpak_installed,
             "flatpak_has_fontconfig_ro": self.flatpak_has_fontconfig_ro,
+            "flatpak_has_ozone_hint": self.flatpak_has_ozone_hint,
+            "steam_installed": self.steam_installed,
             "installed_apps": [
                 {
                     "app_id": a.app_id,

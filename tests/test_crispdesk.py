@@ -192,7 +192,7 @@ class CrispdeskTests(unittest.TestCase):
                     "monospace": 'JetBrainsMono.ttf: "JetBrains Mono" "Regular"',
                 },
                 fc_s_out='UbuntuSans.ttf: "Ubuntu Sans" "Regular"\nNotoSansCJK-Regular.ttc: "Noto Sans CJK SC" "Regular"\n',
-                flatpak_out="filesystems=xdg-config/fontconfig:ro\n",
+                flatpak_out="filesystems=xdg-config/fontconfig:ro\nELECTRON_OZONE_PLATFORM_HINT=auto\n",
             ).collect()
             fa2, ca2 = plan_fixes(snap_after, profile="auto")
             self.assertEqual(fa2, [])
