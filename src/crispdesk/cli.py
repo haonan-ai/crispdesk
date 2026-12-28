@@ -147,8 +147,10 @@ def main(argv: list[str] | None = None) -> int:
                             f"已完成 {res['files_written']} 项文件写入与 {res['commands_run']} 条系统命令。备份快照：{res['snapshot_id']}",
                         )
                     )
-                    for w in res.get("warnings") or []:
-                        print(f"  WARN: {w}")
+                    warnings_list = res.get("warnings")
+                    if isinstance(warnings_list, list):
+                        for w in warnings_list:
+                            print(f"  WARN: {w}")
                     print(
                         pick(
                             lang,
