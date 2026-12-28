@@ -11,7 +11,7 @@
 
 **Zero-dependency Linux HiDPI fractional scaling & CJK font rendering doctor, one-command fixer, visual sharpness check card, and SHA-256 rollback CLI.**
 
-Supports **Ubuntu / Debian (`apt`), Arch / CachyOS (`pacman`), and Fedora / RHEL (`dnf`)** across GNOME, KDE Plasma 6, Hyprland, and Sway.
+Supports **Ubuntu / Debian (`apt`), Arch / CachyOS (`pacman`), Fedora / Atomic (`dnf` / `rpm-ostree`), and openSUSE (`zypper`)** across GNOME, KDE Plasma 6, Hyprland, and Sway.
 
 ![crispdesk Ubuntu 24.04 before/after terminal demo](https://raw.githubusercontent.com/haonan-ai/crispdesk/main/assets/demo.svg)
 
@@ -25,14 +25,14 @@ Two things push newcomers away from Linux desktops on day 1: broken CJK input (s
 2. **Japanese Kanji glyph hijack on Chinese text**: On fresh Ubuntu 24.04 / Arch / Fedora with `LANG=en_US.UTF-8`, `fc-match -s "sans-serif"` falls back to **`Noto Sans CJK JP`** before `Noto Sans CJK SC`—rendering common Simplified Chinese characters (`直 骨 复 关 门`) as mismatched Japanese variants.
 3. **Pixelated embedded bitmaps, bad hinting, & Flatpak isolation**: Outdated tutorials ask you to manually edit 6 files across `gsettings`, `environment.d`, `argv.json`, `fonts.conf`, and `flatpak override` with no easy rollback.
 
-`crispdesk` checks all 12 failure modes in 1 second (`doctor`), previews exact diffs (`fix --dry-run`), fixes everything cleanly in user space (`fix`), generates an offline visual check card (`preview`), and rolls back byte-for-byte with SHA-256 verification (`restore latest`).
+`crispdesk` checks all 21 failure modes in 1 second (`doctor`), previews exact diffs (`fix --dry-run`), fixes everything cleanly in user space (`fix`), generates an offline visual check card (`preview`), and rolls back byte-for-byte with SHA-256 verification (`restore latest`).
 
 ---
 
 ## QuickStart (≤ 3 Commands)
 
 ```bash
-# 1. Read-only 20-rule health check (touches nothing)
+# 1. Read-only 21-rule health check (touches nothing)
 uvx crispdesk doctor
 
 # 2. Preview exact file diffs & gsettings commands, then apply safely

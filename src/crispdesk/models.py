@@ -54,6 +54,7 @@ class DisplaySnapshot:
     os_id: str = "unknown"
     os_id_like: str = ""
     os_name: str = "Unknown Linux"
+    is_immutable_ostree: bool = False
     desktop: str = "unknown"  # gnome | kde | sway | hyprland | xfce | unknown
     session_type: str = "unknown"  # wayland | x11 | tty | unknown
     locale: str = ""
@@ -110,6 +111,7 @@ class DisplaySnapshot:
             "os_id": self.os_id,
             "os_name": self.os_name,
             "pkg_manager": self.pkg_manager,
+            "is_immutable_ostree": self.is_immutable_ostree,
             "desktop": self.desktop,
             "session_type": self.session_type,
             "locale": self.locale,

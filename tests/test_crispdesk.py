@@ -336,6 +336,33 @@ class CrispdeskTests(unittest.TestCase):
             sway_codes = {f.code for f in run_diagnostics(snap_sway)}
             self.assertIn("CD015", sway_codes)
 
+    def test_v060_cd021_wayland_poison_and_immutable_ostree_and_28_apps(self) -> None:
+        from crispdesk.probe import TRACKED_APPS
+
+        self.assertGreaterEqual(len(TRACKED_APPS), 28)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "root"
+            home = Path(tmp) / "home"
+            (home / ".config/environment.d").mkdir(parents=True)
+            (home / ".config/environment.d/legacy.conf").write_text(
+                "GDK_BACKEND=x11\nMOZ_ENABLE_WAYLAND=0\n",
+                encoding="utf-8",
+            )
+            snap = self._make_probe(
+                root,
+                home,
+                os_release='ID=bazzite\nID_LIKE=fedora\nPRETTY_NAME="Bazzite 42"\n',
+                desktop="KDE",
+                session="wayland",
+                fc_list_out="DejaVu Sans\n",
+            ).collect()
+            self.assertTrue(snap.is_immutable_ostree)
+            findings = {f.code: f for f in run_diagnostics(snap)}
+            self.assertIn("CD021", findings)
+            self.assertIn("GDK_BACKEND=x11", findings["CD021"].title_en)
+            self.assertIn("CD007", findings)
+            self.assertIn("rpm-ostree install", findings["CD007"].suggestion_en)
+
 
 if __name__ == "__main__":
     unittest.main()

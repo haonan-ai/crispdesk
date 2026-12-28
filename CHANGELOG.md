@@ -2,6 +2,13 @@
 
 All notable changes to `crispdesk` will be documented in this file.
 
+## [0.6.0] - 2026-12-28
+
+### Added
+- **Expanded tracked desktop app matrix (17 → 28 apps)**: Added Kiro IDE, Trae IDE, Cherry Studio, Logseq, Joplin, Signal Desktop, Element Desktop, Anytype, Typora, Vivaldi Browser, and Anki to match the full modern Linux desktop workflow.
+- **`CD021` (Legacy X11-forcing env poison check)**: Detects `GDK_BACKEND=x11` and `MOZ_ENABLE_WAYLAND=0` active inside a Wayland session, which silently force Firefox and GTK3/GTK4 apps onto blurry XWayland.
+- **Immutable Fedora Atomic / Bazzite (`rpm-ostree`) awareness**: Detects `/run/ostree-booted`, `bazzite`/`aurora`/`bluefin`, and Fedora Atomic `VARIANT_ID`s, emitting `rpm-ostree install` font guidance instead of `sudo dnf install`.
+
 ## [0.5.0] - 2026-12-27
 
 ### Added

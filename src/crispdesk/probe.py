@@ -19,10 +19,20 @@ TRACKED_APPS: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
     ("cursor", "Cursor", "electron", ("cursor.desktop", "cursor-cursor.desktop")),
     ("windsurf", "Windsurf", "electron", ("windsurf.desktop",)),
     ("antigravity", "Antigravity", "electron", ("antigravity.desktop",)),
+    ("kiro", "Kiro IDE", "electron", ("kiro.desktop", "dev.kiro.Kiro.desktop")),
+    ("trae", "Trae IDE", "electron", ("trae.desktop", "com.trae.Trae.desktop")),
+    ("cherrystudio", "Cherry Studio", "electron", ("cherrystudio.desktop", "cherry-studio.desktop", "com.cherryhq.CherryStudio.desktop")),
+    ("logseq", "Logseq", "electron", ("logseq.desktop", "com.logseq.Logseq.desktop")),
+    ("joplin", "Joplin", "electron", ("joplin.desktop", "net.cozic.joplin_desktop.desktop")),
+    ("signal", "Signal Desktop", "electron", ("signal-desktop.desktop", "org.signal.Signal.desktop")),
+    ("element", "Element Desktop", "electron", ("element-desktop.desktop", "im.riot.Riot.desktop")),
+    ("anytype", "Anytype", "electron", ("anytype.desktop", "io.anytype.anytype.desktop")),
+    ("typora", "Typora", "electron", ("typora.desktop",)),
     ("chrome", "Google Chrome", "chromium", ("google-chrome.desktop", "com.google.Chrome.desktop")),
     ("chromium", "Chromium", "chromium", ("chromium.desktop", "chromium-browser.desktop", "org.chromium.Chromium.desktop")),
     ("edge", "Microsoft Edge", "chromium", ("microsoft-edge.desktop", "com.microsoft.Edge.desktop")),
     ("brave", "Brave Browser", "chromium", ("brave-browser.desktop", "com.brave.Browser.desktop")),
+    ("vivaldi", "Vivaldi Browser", "chromium", ("vivaldi-stable.desktop", "vivaldi-snapshot.desktop", "com.vivaldi.Vivaldi.desktop")),
     ("obsidian", "Obsidian", "electron", ("obsidian.desktop", "md.obsidian.Obsidian.desktop")),
     ("discord", "Discord", "electron", ("discord.desktop", "com.discordapp.Discord.desktop")),
     ("slack", "Slack", "electron", ("slack.desktop", "com.slack.Slack.desktop")),
@@ -31,6 +41,7 @@ TRACKED_APPS: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
     ("wechat", "WeChat Linux", "qt", ("wechat.desktop", "wechat-universal.desktop")),
     ("wps", "WPS Office", "qt", ("wps-office-wps.desktop", "wps-office-et.desktop", "wps-office-wpp.desktop", "com.wps.Office.desktop")),
     ("telegram", "Telegram Desktop", "qt", ("org.telegram.desktop.desktop", "telegramdesktop.desktop")),
+    ("anki", "Anki", "qt", ("anki.desktop", "net.ankiweb.Anki.desktop")),
     ("jetbrains", "JetBrains IDE", "jetbrains", ("jetbrains-idea.desktop", "jetbrains-pycharm.desktop", "jetbrains-clion.desktop", "jetbrains-goland.desktop")),
 )
 
@@ -210,7 +221,7 @@ class DisplayProbe:
     def _sys_path(self, abs_posix: str) -> Path:
         return self.root_dir / abs_posix.lstrip("/")
 
-    def _read_os_release(self) -> tuple[str, str, str]:
+    def _read_os_release(self) -> tuple[str, str, str, bool]:
         p = self._sys_path("/etc/os-release")
         data: dict[str, str] = {}
         if p.is_file():
@@ -218,10 +229,20 @@ class DisplayProbe:
                 if "=" in line and not line.lstrip().startswith("#"):
                     k, v = line.split("=", 1)
                     data[k.strip()] = v.strip().strip('"').strip("'")
+        os_id = data.get("ID", "unknown").lower()
+        variant_id = data.get("VARIANT_ID", "").lower()
+        immutable_ids = {"bazzite", "aurora", "bluefin", "silverblue", "kinoite"}
+        immutable_variants = {"silverblue", "kinoite", "sericea", "sway-atomic", "budgie-atomic", "cosmic-atomic", "bazzite"}
+        is_immutable = (
+            os_id in immutable_ids
+            or variant_id in immutable_variants
+            or self._sys_path("/run/ostree-booted").exists()
+        )
         return (
-            data.get("ID", "unknown").lower(),
+            os_id,
             data.get("ID_LIKE", "").lower(),
             data.get("PRETTY_NAME", data.get("NAME", "Unknown Linux")),
+            is_immutable,
         )
 
     def _detect_monitors(self) -> list[MonitorInfo]:
@@ -486,7 +507,7 @@ class DisplayProbe:
         return None
 
     def collect(self, *, session_override: str | None = None) -> DisplaySnapshot:
-        os_id, os_id_like, os_name = self._read_os_release()
+        os_id, os_id_like, os_name, is_immutable_ostree = self._read_os_release()
         raw_desktop = self.env.get("XDG_CURRENT_DESKTOP") or self.env.get("DESKTOP_SESSION") or ""
         desktop = normalize_desktop(raw_desktop)
         if desktop == "unknown":
@@ -531,6 +552,7 @@ class DisplayProbe:
             os_id=os_id,
             os_id_like=os_id_like,
             os_name=os_name,
+            is_immutable_ostree=is_immutable_ostree,
             desktop=desktop,
             session_type=session,
             locale=self.env.get("LANG") or self.env.get("LC_ALL") or "",

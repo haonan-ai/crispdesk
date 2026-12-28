@@ -1,4 +1,4 @@
-"""Structured 20-rule Linux HiDPI scaling & CJK font rendering diagnostic engine."""
+"""Structured 21-rule Linux HiDPI scaling & CJK font rendering diagnostic engine."""
 
 from __future__ import annotations
 
@@ -31,18 +31,20 @@ BAD_JP_OR_LEGACY_TOKENS = (
 )
 
 
-def _font_install_cmd(pkg_manager: str) -> str:
+def _font_install_cmd(pkg_manager: str, *, is_immutable_ostree: bool = False) -> str:
     if pkg_manager == "pacman":
         return "sudo pacman -S --needed noto-fonts noto-fonts-cjk noto-fonts-emoji"
     if pkg_manager == "zypper":
         return "sudo zypper install google-noto-sans-cjk-fonts google-noto-serif-cjk-fonts"
     if pkg_manager == "dnf":
+        if is_immutable_ostree:
+            return "rpm-ostree install google-noto-sans-cjk-fonts google-noto-serif-cjk-fonts"
         return "sudo dnf install google-noto-sans-cjk-fonts google-noto-serif-cjk-fonts"
     return "sudo apt install fonts-noto-cjk fonts-noto-color-emoji"
 
 
 def run_diagnostics(snapshot: DisplaySnapshot) -> list[Finding]:
-    """Evaluate all 20 HiDPI scaling and CJK font rendering rules."""
+    """Evaluate all 21 HiDPI scaling and CJK font rendering rules."""
     findings: list[Finding] = []
     is_wayland = snapshot.session_type == "wayland"
 
@@ -188,7 +190,7 @@ def run_diagnostics(snapshot: DisplaySnapshot) -> list[Finding]:
     # CD007: Missing modern high-quality CJK font family
     has_good_cjk = any(fam in snapshot.installed_font_families for fam in GOOD_CJK_SC_FAMILIES)
     if snapshot.installed_font_families and not has_good_cjk:
-        cmd = _font_install_cmd(snapshot.pkg_manager)
+        cmd = _font_install_cmd(snapshot.pkg_manager, is_immutable_ostree=snapshot.is_immutable_ostree)
         findings.append(
             Finding(
                 code="CD007",
@@ -517,6 +519,36 @@ def run_diagnostics(snapshot: DisplaySnapshot) -> list[Finding]:
                 category="apps",
             )
         )
+
+    # CD021: Legacy X11-forcing env vars poisoning Wayland fractional scaling (GDK_BACKEND=x11 / MOZ_ENABLE_WAYLAND=0)
+    if is_wayland:
+        poisoned: list[str] = []
+        if snapshot.env_vars.get("GDK_BACKEND", "").strip().lower() == "x11":
+            poisoned.append("GDK_BACKEND=x11")
+        if snapshot.env_vars.get("MOZ_ENABLE_WAYLAND", "").strip() == "0":
+            poisoned.append("MOZ_ENABLE_WAYLAND=0")
+        if poisoned:
+            joined = ", ".join(poisoned)
+            findings.append(
+                Finding(
+                    code="CD021",
+                    severity="WARN",
+                    title_en=f"Wayland session poisoned by legacy X11 override(s): {joined}",
+                    title_zh=f"Wayland 会话中被旧环境变量强行退回 XWayland：{joined}",
+                    detail_en=(
+                        "Setting `GDK_BACKEND=x11` or `MOZ_ENABLE_WAYLAND=0` globally forces GTK3/GTK4 apps and Firefox "
+                        "onto XWayland, causing blurry fractional scaling even after compositor scaling is fixed."
+                    ),
+                    detail_zh=(
+                        "全局设置 `GDK_BACKEND=x11` 或 `MOZ_ENABLE_WAYLAND=0` 会把 GTK 应用和 Firefox 强行锁死在 XWayland 下，"
+                        "导致即使系统开了分数缩放优化也依然发糊。"
+                    ),
+                    suggestion_en=f"Remove `{joined}` from `~/.config/environment.d/`, `~/.profile`, or `/etc/environment` and re-login.",
+                    suggestion_zh=f"从 `~/.config/environment.d/`、`~/.profile` 或 `/etc/environment` 移除 `{joined}` 后注销重登。",
+                    auto_fixable=False,
+                    category="scaling",
+                )
+            )
 
     if not findings:
         findings.append(
