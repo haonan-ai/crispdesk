@@ -2,6 +2,12 @@
 
 All notable changes to `crispdesk` will be documented in this file.
 
+## [0.7.0] - 2026-12-28
+
+### Added
+- **KDE Plasma (`~/.config/plasma-workspace/env/*.sh`) & UWSM (`~/.config/uwsm/env*`) env scanning**: Picks up Wayland scaling/Ozone and `GDK_BACKEND=x11` poison overrides persisted in Plasma login scripts and Arch/CachyOS/Hyprland UWSM configs.
+- **`CD022` (`--force-device-scale-factor` double-scaling trap)**: Detects legacy hardcoded `--force-device-scale-factor=` flags inside `*-flags.conf` or `.desktop` launchers on Wayland fractional-scaling setups where they stack multiplicatively with compositor scaling.
+
 ## [0.6.0] - 2026-12-28
 
 ### Added

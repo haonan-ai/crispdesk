@@ -363,6 +363,20 @@ class CrispdeskTests(unittest.TestCase):
             self.assertIn("CD007", findings)
             self.assertIn("rpm-ostree install", findings["CD007"].suggestion_en)
 
+    def test_v070_cd022_force_device_scale_factor_and_plasma_uwsm_env(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "root"
+            home = Path(tmp) / "home"
+            (home / ".config/plasma-workspace/env").mkdir(parents=True)
+            (home / ".config/uwsm").mkdir(parents=True)
+            (home / ".config/monitors.xml").write_text(SAMPLE_MONITORS_XML, encoding="utf-8")
+            (home / ".config/chrome-flags.conf").write_text("--force-device-scale-factor=1.5\n", encoding="utf-8")
+            (home / ".config/plasma-workspace/env/display.sh").write_text("export GDK_BACKEND=x11\n", encoding="utf-8")
+            snap = self._make_probe(root, home, os_release="ID=arch\n", desktop="KDE", session="wayland").collect()
+            codes = {f.code for f in run_diagnostics(snap)}
+            self.assertIn("CD021", codes)
+            self.assertIn("CD022", codes)
+
 
 if __name__ == "__main__":
     unittest.main()

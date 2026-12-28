@@ -1,4 +1,4 @@
-"""Structured 21-rule Linux HiDPI scaling & CJK font rendering diagnostic engine."""
+"""Structured 22-rule Linux HiDPI scaling & CJK font rendering diagnostic engine."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ def _font_install_cmd(pkg_manager: str, *, is_immutable_ostree: bool = False) ->
 
 
 def run_diagnostics(snapshot: DisplaySnapshot) -> list[Finding]:
-    """Evaluate all 21 HiDPI scaling and CJK font rendering rules."""
+    """Evaluate all 22 HiDPI scaling and CJK font rendering rules."""
     findings: list[Finding] = []
     is_wayland = snapshot.session_type == "wayland"
 
@@ -547,6 +547,37 @@ def run_diagnostics(snapshot: DisplaySnapshot) -> list[Finding]:
                     suggestion_zh=f"从 `~/.config/environment.d/`、`~/.profile` 或 `/etc/environment` 移除 `{joined}` 后注销重登。",
                     auto_fixable=False,
                     category="scaling",
+                )
+            )
+
+    # CD022: Hardcoded --force-device-scale-factor= in flags.conf or .desktop on Wayland fractional scaling
+    if is_wayland and snapshot.has_fractional_scaling:
+        forced_sources: list[str] = []
+        for fname, txt in snapshot.flags_conf_files.items():
+            if "--force-device-scale-factor=" in txt:
+                forced_sources.append(f"~/.config/{fname}")
+        for app in snapshot.installed_apps:
+            if any("--force-device-scale-factor=" in ln for ln in app.exec_lines):
+                forced_sources.append(app.desktop_filename)
+        if forced_sources:
+            joined = ", ".join(forced_sources[:5])
+            findings.append(
+                Finding(
+                    code="CD022",
+                    severity="WARN",
+                    title_en=f"Hardcoded `--force-device-scale-factor` conflicts with Wayland fractional scaling ({joined})",
+                    title_zh=f"检测到硬编码 `--force-device-scale-factor` 与 Wayland 分数缩放叠加冲突（{joined}）",
+                    detail_en=(
+                        "Old X11 tutorials recommend `--force-device-scale-factor=1.5`, but on native Wayland with compositor "
+                        "fractional scaling enabled it multiplies both scales (e.g. 1.5x * 1.5x = 2.25x oversized/blurry UI)."
+                    ),
+                    detail_zh=(
+                        "老教程推荐的 `--force-device-scale-factor` 在原生 Wayland 分数缩放下会与桌面缩放倍率相乘（如 1.5×1.5=2.25 倍），导致浏览器/IDE 界面巨大或发糊。"
+                    ),
+                    suggestion_en=f"Remove `--force-device-scale-factor=...` from {joined} and let native Wayland scaling handle DPI.",
+                    suggestion_zh=f"请从 {joined} 中移除 `--force-device-scale-factor=...`，交给原生 Wayland 自动缩放即可。",
+                    auto_fixable=False,
+                    category="apps",
                 )
             )
 

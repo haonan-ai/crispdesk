@@ -310,16 +310,28 @@ class DisplayProbe:
         return None
 
     def _detect_env_d(self) -> dict[str, str]:
-        env_d = self.home_dir / ".config" / "environment.d"
         found: dict[str, str] = {}
-        if not env_d.is_dir():
-            return found
-        for p in sorted(env_d.glob("*.conf")):
+        files: list[Path] = []
+        env_d = self.home_dir / ".config" / "environment.d"
+        if env_d.is_dir():
+            files.extend(sorted(env_d.glob("*.conf")))
+        plasma_env = self.home_dir / ".config" / "plasma-workspace" / "env"
+        if plasma_env.is_dir():
+            files.extend(sorted(plasma_env.glob("*.sh")))
+        uwsm_dir = self.home_dir / ".config" / "uwsm"
+        if uwsm_dir.is_dir():
+            for name in ("env", "env-hyprland", "env-sway"):
+                p_u = uwsm_dir / name
+                if p_u.is_file():
+                    files.append(p_u)
+        for p in files:
             try:
                 for line in p.read_text(encoding="utf-8", errors="ignore").splitlines():
                     s = line.strip()
                     if not s or s.startswith("#") or "=" not in s:
                         continue
+                    if s.startswith("export "):
+                        s = s[len("export "):].strip()
                     k, v = s.split("=", 1)
                     found[k.strip()] = v.strip().strip('"').strip("'")
             except OSError:
