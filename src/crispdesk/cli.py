@@ -10,7 +10,7 @@ from pathlib import Path
 
 from crispdesk import __version__
 from crispdesk.backup import list_snapshots, restore_snapshot
-from crispdesk.doctor import render_doctor_markdown, render_doctor_report, run_diagnostics
+from crispdesk.doctor import render_doctor_html, render_doctor_markdown, render_doctor_report, run_diagnostics
 from crispdesk.fixer import apply_fixes, plan_fixes, render_fix_plan
 from crispdesk.i18n import pick, resolve_lang
 from crispdesk.preview import write_preview_html
@@ -33,10 +33,11 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--lang", choices=("en", "zh"), default=argparse.SUPPRESS, help="Output language (en|zh)")
 
     # 1. doctor
-    p_doc = sub.add_parser("doctor", help="Read-only 20-rule HiDPI scaling & CJK font rendering health check.")
+    p_doc = sub.add_parser("doctor", help="Read-only 23-rule HiDPI scaling & CJK font rendering health check.")
     _add_lang(p_doc)
     p_doc.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
     p_doc.add_argument("--markdown", "--md", action="store_true", help="Emit GitHub-Flavored Markdown table (great for issues/forums)")
+    p_doc.add_argument("--html", metavar="PATH", help="Write self-contained strict-CSP offline HTML diagnostic report")
 
     # 2. fix
     p_fix = sub.add_parser("fix", help="Fix blurry fractional scaling, Electron/VS Code Wayland flags, and CJK Fontconfig.")
@@ -82,6 +83,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "doctor":
             snap = DisplayProbe().collect()
             findings = run_diagnostics(snap)
+            if args.html:
+                out_html = Path(args.html).expanduser()
+                out_html.parent.mkdir(parents=True, exist_ok=True)
+                out_html.write_text(render_doctor_html(snap, findings, lang=lang), encoding="utf-8")
             if args.json:
                 print(
                     json.dumps(
@@ -98,6 +103,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(render_doctor_markdown(snap, findings, lang=lang))
             else:
                 print(render_doctor_report(snap, findings, lang=lang))
+                if args.html:
+                    print(pick(lang, f"\nOffline HTML report written to: {Path(args.html).resolve()}", f"\n离线 HTML 报告已保存至：{Path(args.html).resolve()}"))
             return 0
 
         if args.command == "fix":

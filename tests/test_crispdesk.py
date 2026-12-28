@@ -377,6 +377,40 @@ class CrispdeskTests(unittest.TestCase):
             self.assertIn("CD021", codes)
             self.assertIn("CD022", codes)
 
+    def test_v080_cd023_qt_rounding_and_doctor_html_xss_safe(self) -> None:
+        from crispdesk.doctor import render_doctor_html
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "root"
+            home = Path(tmp) / "home"
+            (home / ".config").mkdir(parents=True)
+            (home / ".config/monitors.xml").write_text(SAMPLE_MONITORS_XML, encoding="utf-8")
+            snap = self._make_probe(
+                root,
+                home,
+                os_release='ID=ubuntu\nPRETTY_NAME="Ubuntu <script>alert(1)</script>"\n',
+                desktop="GNOME",
+                session="wayland",
+            ).collect()
+            findings = run_diagnostics(snap)
+            codes = {f.code for f in findings}
+            self.assertIn("CD023", codes)
+
+            html_out = render_doctor_html(snap, findings, lang="zh")
+            self.assertIn("Content-Security-Policy", html_out)
+            self.assertNotIn("<script>alert(1)</script>", html_out)
+            self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html_out)
+            self.assertIn("CD023", html_out)
+
+            # With QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough exported, CD023 clears
+            (home / ".config/environment.d").mkdir(parents=True)
+            (home / ".config/environment.d/65-crispdesk.conf").write_text(
+                "QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough\n",
+                encoding="utf-8",
+            )
+            snap2 = self._make_probe(root, home, os_release="ID=ubuntu\n", desktop="GNOME", session="wayland").collect()
+            self.assertNotIn("CD023", {f.code for f in run_diagnostics(snap2)})
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -2,6 +2,12 @@
 
 All notable changes to `crispdesk` will be documented in this file.
 
+## [0.8.0] - 2026-12-28
+
+### Added
+- **Self-contained offline HTML diagnostic report (`crispdesk doctor --html report.html`)**: Zero-CDN dark/light responsive dashboard with strict CSP and full XSS escaping, matching `imedoc` / `dualbootdoc` / `proxydoc`.
+- **`CD023` (Qt fractional scaling rounding policy check)**: Flags fractional scaling setups missing `QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough` (closing the doctor↔fixer loop for Qt5/Qt6 apps like Telegram, WPS, Krita, VLC, and Anki).
+
 ## [0.7.0] - 2026-12-28
 
 ### Added

@@ -1,7 +1,10 @@
-"""Structured 22-rule Linux HiDPI scaling & CJK font rendering diagnostic engine."""
+"""Structured 23-rule Linux HiDPI scaling & CJK font rendering diagnostic engine + HTML/Markdown renderers."""
 
 from __future__ import annotations
 
+import html
+
+from crispdesk import __version__
 from crispdesk.i18n import pick
 from crispdesk.models import DisplaySnapshot, Finding
 
@@ -581,6 +584,30 @@ def run_diagnostics(snapshot: DisplaySnapshot) -> list[Finding]:
                 )
             )
 
+    # CD023: Fractional scaling without QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough (Qt5/Qt6 rounding blur/tiny UI)
+    if snapshot.has_fractional_scaling:
+        qt_policy = snapshot.env_vars.get("QT_SCALE_FACTOR_ROUNDING_POLICY", "").strip().lower()
+        if qt_policy in {"", "round"}:
+            findings.append(
+                Finding(
+                    code="CD023",
+                    severity="INFO",
+                    title_en="Fractional scaling active without `QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough`",
+                    title_zh="开启分数缩放但未配置 `QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough`（Qt 应用易变小或发糊）",
+                    detail_en=(
+                        "Qt5/Qt6 apps (Telegram, WPS, VirtualBox, Krita, VLC, Anki) round fractional scale factors like 1.25x down to 1x "
+                        "(tiny UI) or 1.5x up to 2x (oversized/blurry) unless `QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough` is exported."
+                    ),
+                    detail_zh=(
+                        "在 125%/150%/175% 分数缩放下，Qt5/Qt6 应用默认会将缩放倍率四舍五入为整数（1.25× 退回 1× 变极小，1.5× 进位 2× 变巨大/发糊）。"
+                    ),
+                    suggestion_en="Run `crispdesk fix` (writes `QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough` into `~/.config/environment.d/`).",
+                    suggestion_zh="运行 `crispdesk fix` 自动写入 `QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough` 到 `~/.config/environment.d/`。",
+                    auto_fixable=True,
+                    category="scaling",
+                )
+            )
+
     if not findings:
         findings.append(
             Finding(
@@ -674,3 +701,64 @@ def render_doctor_markdown(snapshot: DisplaySnapshot, findings: list[Finding], *
         auto = "yes" if f.auto_fixable else "manual"
         lines.append(f"| `{f.code}` | `{f.severity}` | {title} | {auto} |")
     return "\n".join(lines)
+
+
+def render_doctor_html(snapshot: DisplaySnapshot, findings: list[Finding], *, lang: str = "en") -> str:
+    """Render a self-contained, zero-CDN, strict-CSP offline HTML5 diagnostic report."""
+    e = html.escape
+    page_title = pick(lang, "crispdesk — HiDPI & CJK Font Health Report", "crispdesk — 高分屏与中文字体体检报告")
+    mon_desc = (
+        ", ".join(f"{m.connector} {m.width}x{m.height}@{m.scale:g}x" for m in snapshot.monitors)
+        if snapshot.monitors
+        else "(not detected)"
+    )
+    zh_m = snapshot.font_matches.get("sans-serif:lang=zh-cn")
+    cards: list[str] = []
+    for f in findings:
+        sev = f.severity.upper()
+        cls = {"ERROR": "err", "WARN": "warn", "INFO": "info", "OK": "ok"}.get(sev, "info")
+        title = f.title_zh if lang == "zh" else f.title_en
+        detail = f.detail_zh if lang == "zh" else f.detail_en
+        sug = f.suggestion_zh if lang == "zh" else f.suggestion_en
+        sug_html = f'<p class="sug"><strong>Fix:</strong> {e(sug)}</p>' if sug else ""
+        cards.append(
+            f'<article class="card {cls}">'
+            f'<div class="head"><span class="badge {cls}">{e(sev)}</span>'
+            f'<code>{e(f.code)}</code><strong>{e(title)}</strong></div>'
+            f'<p class="detail">{e(detail)}</p>{sug_html}</article>'
+        )
+    return f"""<!DOCTYPE html>
+<html lang="{'zh-CN' if lang == 'zh' else 'en'}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; connect-src 'none';">
+<title>{e(page_title)}</title>
+<style>
+  :root {{ --bg:#f8fafc; --fg:#0f172a; --muted:#475569; --card:#fff; --bd:#e2e8f0; --err:#dc2626; --warn:#d97706; --info:#2563eb; --ok:#16a34a; }}
+  @media (prefers-color-scheme: dark) {{ :root {{ --bg:#0b1120; --fg:#e2e8f0; --muted:#94a3b8; --card:#111a2e; --bd:#1e293b; --err:#f87171; --warn:#fbbf24; --info:#60a5fa; --ok:#4ade80; }} }}
+  body {{ margin:0; font-family:system-ui,-apple-system,"Noto Sans CJK SC",sans-serif; background:var(--bg); color:var(--fg); line-height:1.6; }}
+  .wrap {{ max-width:920px; margin:0 auto; padding:28px 18px 48px; }}
+  h1 {{ margin:0 0 8px; font-size:1.5rem; }}
+  .meta {{ background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:12px 16px; margin-bottom:18px; font-size:.9rem; color:var(--muted); }}
+  .card {{ background:var(--card); border:1px solid var(--bd); border-left:4px solid var(--info); border-radius:10px; padding:14px 16px; margin-bottom:12px; }}
+  .card.err {{ border-left-color:var(--err); }} .card.warn {{ border-left-color:var(--warn); }} .card.ok {{ border-left-color:var(--ok); }}
+  .head {{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:6px; }}
+  .badge {{ font-size:.75rem; font-weight:700; padding:2px 8px; border-radius:999px; color:#fff; background:var(--info); }}
+  .badge.err {{ background:var(--err); }} .badge.warn {{ background:var(--warn); }} .badge.ok {{ background:var(--ok); }}
+  .detail {{ margin:4px 0 6px; color:var(--muted); font-size:.92rem; }}
+  .sug {{ margin:0; font-size:.9rem; }}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>{e(page_title)}</h1>
+  <div class="meta">
+    <div><strong>OS:</strong> {e(snapshot.os_name)} ({e(snapshot.pkg_manager)}) · <strong>Desktop:</strong> {e(snapshot.desktop)} ({e(snapshot.session_type)})</div>
+    <div><strong>Monitors:</strong> {e(mon_desc)} · <strong>CJK (zh-cn):</strong> {e(zh_m.family if zh_m else 'unknown')} · <strong>crispdesk</strong> v{e(__version__)}</div>
+  </div>
+  {"".join(cards)}
+</div>
+</body>
+</html>
+"""
