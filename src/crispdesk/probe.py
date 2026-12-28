@@ -371,9 +371,10 @@ class DisplayProbe:
 
         return matches, en_cjk, installed
 
-    def _detect_user_fontconfig(self) -> tuple[list[str], str]:
+    def _detect_user_fontconfig(self) -> tuple[list[str], str, tuple[tuple[str, str], ...]]:
         files: list[str] = []
         texts: list[str] = []
+        xml_errors: list[tuple[str, str]] = []
         candidates: list[Path] = [self.home_dir / ".config" / "fontconfig" / "fonts.conf"]
         conf_d = self.home_dir / ".config" / "fontconfig" / "conf.d"
         if conf_d.is_dir():
@@ -382,10 +383,16 @@ class DisplayProbe:
             if p.is_file():
                 files.append(str(p))
                 try:
-                    texts.append(p.read_text(encoding="utf-8", errors="ignore"))
+                    raw = p.read_text(encoding="utf-8", errors="ignore")
                 except OSError:
                     continue
-        return files, "\n".join(texts)
+                texts.append(raw)
+                if raw.strip():
+                    try:
+                        ET.fromstring(raw)
+                    except ET.ParseError as exc:
+                        xml_errors.append((str(p), str(exc)))
+        return files, "\n".join(texts), tuple(xml_errors)
 
     def _detect_vscode_argv(self) -> tuple[Path | None, str, bool]:
         p = self.home_dir / ".vscode" / "argv.json"
@@ -548,7 +555,7 @@ class DisplayProbe:
         env_d_vars = self._detect_env_d()
         merged_env = {**env_d_vars, **self.env}
         font_matches, en_cjk, installed_fonts = self._detect_fonts()
-        fc_files, fc_text = self._detect_user_fontconfig()
+        fc_files, fc_text, fc_errors = self._detect_user_fontconfig()
         flags_conf = self._detect_flags_conf_files()
         hypr_conf = self._read_optional_config(".config/hypr/hyprland.conf")
         kwinrc_txt = self._read_optional_config(".config/kwinrc")
@@ -582,6 +589,7 @@ class DisplayProbe:
             installed_font_families=installed_fonts,
             user_fontconfig_files=fc_files,
             user_fontconfig_text=fc_text,
+            user_fontconfig_errors=fc_errors,
             vscode_argv_path=vscode_path,
             vscode_argv_text=vscode_text,
             vscode_has_wayland=vscode_wl,

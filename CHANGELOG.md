@@ -2,6 +2,12 @@
 
 All notable changes to `crispdesk` will be documented in this file.
 
+## [0.9.0] - 2026-12-28
+
+### Added
+- **Malformed Fontconfig XML detector (`CD024`)**: Validates `~/.config/fontconfig/fonts.conf` and `conf.d/*.conf` with `xml.etree.ElementTree`, reporting the exact broken file and parse error when invalid XML causes `fontconfig` to silently discard user font rules.
+- **Conflicting Qt HiDPI env detector (`CD025`)**: Flags `QT_SCALE_FACTOR` stacked with `QT_AUTO_SCREEN_SCALE_FACTOR=1` (double scaling) or `QT_ENABLE_HIGHDPI_SCALING=0` on HiDPI displays.
+
 ## [0.8.0] - 2026-12-28
 
 ### Added

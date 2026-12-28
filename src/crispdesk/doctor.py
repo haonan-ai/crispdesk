@@ -608,6 +608,60 @@ def run_diagnostics(snapshot: DisplaySnapshot) -> list[Finding]:
                 )
             )
 
+    # CD024: Malformed XML in user fontconfig (`~/.config/fontconfig/fonts.conf` or `conf.d/*.conf`)
+    if snapshot.user_fontconfig_errors:
+        desc = "; ".join(f"{fp.rsplit('/', 1)[-1]}: {err}" for fp, err in snapshot.user_fontconfig_errors[:3])
+        findings.append(
+            Finding(
+                code="CD024",
+                severity="ERROR",
+                title_en=f"Malformed XML in user Fontconfig file(s) ({desc})",
+                title_zh=f"用户 Fontconfig 配置文件存在 XML 语法错误（{desc}）",
+                detail_en=(
+                    "When `~/.config/fontconfig/fonts.conf` or `conf.d/*.conf` contains an unclosed tag or invalid XML, "
+                    "`fontconfig` silently discards the entire file and reverts to system JP/bitmap fallbacks."
+                ),
+                detail_zh=(
+                    "一旦 `~/.config/fontconfig/fonts.conf` 或 `conf.d/*.conf` 出现未闭合标签或 XML 语法错误，"
+                    "`fontconfig` 会静默丢弃整份规则，导致字体渲染与中文字形修复全部失效。"
+                ),
+                suggestion_en="Fix the reported XML syntax error (or regenerate clean rules via `crispdesk fix`) and re-run `fc-cache -f`.",
+                suggestion_zh="请修复报错行的 XML 语法（或运行 `crispdesk fix` 生成规范配置），再执行 `fc-cache -f`。",
+                auto_fixable=False,
+                category="fonts",
+            )
+        )
+
+    # CD025: Conflicting Qt HiDPI scaling env vars (`QT_SCALE_FACTOR` + `QT_AUTO_SCREEN_SCALE_FACTOR=1` or `QT_ENABLE_HIGHDPI_SCALING=0`)
+    qt_scale = snapshot.env_vars.get("QT_SCALE_FACTOR", "").strip()
+    qt_auto = snapshot.env_vars.get("QT_AUTO_SCREEN_SCALE_FACTOR", "").strip()
+    qt_enable = snapshot.env_vars.get("QT_ENABLE_HIGHDPI_SCALING", "").strip()
+    if (qt_scale and qt_auto == "1") or (snapshot.is_hidpi_setup and qt_enable == "0"):
+        reason_en = (
+            f"`QT_SCALE_FACTOR={qt_scale}` stacked with `QT_AUTO_SCREEN_SCALE_FACTOR=1` multiplies Qt UI scale twice"
+            if (qt_scale and qt_auto == "1")
+            else "`QT_ENABLE_HIGHDPI_SCALING=0` disables HiDPI scaling for Qt apps on a HiDPI display"
+        )
+        reason_zh = (
+            f"同时设置 `QT_SCALE_FACTOR={qt_scale}` 与 `QT_AUTO_SCREEN_SCALE_FACTOR=1` 会导致 Qt 界面二次放大"
+            if (qt_scale and qt_auto == "1")
+            else "`QT_ENABLE_HIGHDPI_SCALING=0` 在高分屏上强制禁用了 Qt 高分屏缩放，导致 Qt 应用界面极小"
+        )
+        findings.append(
+            Finding(
+                code="CD025",
+                severity="WARN",
+                title_en=f"Conflicting Qt HiDPI environment variables ({reason_en})",
+                title_zh=f"Qt 高分屏缩放环境变量冲突（{reason_zh}）",
+                detail_en="Legacy Qt5 scaling overrides conflict with modern Wayland/Qt6 native fractional scaling.",
+                detail_zh="过时的 Qt5 手动缩放环境变量会与现代 Wayland / Qt6 原生分数缩放打架。",
+                suggestion_en="Remove legacy `QT_SCALE_FACTOR` / `QT_AUTO_SCREEN_SCALE_FACTOR` / `QT_ENABLE_HIGHDPI_SCALING=0` and keep `QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough`.",
+                suggestion_zh="建议移除过时的 `QT_SCALE_FACTOR` / `QT_AUTO_SCREEN_SCALE_FACTOR` / `QT_ENABLE_HIGHDPI_SCALING=0`，仅保留 `QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough`。",
+                auto_fixable=False,
+                category="scaling",
+            )
+        )
+
     if not findings:
         findings.append(
             Finding(

@@ -72,6 +72,7 @@ class DisplaySnapshot:
     installed_font_families: set[str] = field(default_factory=set)
     user_fontconfig_files: list[str] = field(default_factory=list)
     user_fontconfig_text: str = ""
+    user_fontconfig_errors: tuple[tuple[str, str], ...] = ()  # (file_path, xml_parse_error)
     vscode_argv_path: Path | None = None
     vscode_argv_text: str = ""
     vscode_has_wayland: bool = False
@@ -127,6 +128,7 @@ class DisplaySnapshot:
             "en_locale_cjk_fallback": self.en_locale_cjk_fallback,
             "font_matches": {k: asdict(v) for k, v in self.font_matches.items()},
             "user_fontconfig_files": list(self.user_fontconfig_files),
+            "user_fontconfig_errors": [{"file": f, "error": e} for f, e in self.user_fontconfig_errors],
             "flags_conf_files": sorted(self.flags_conf_files.keys()),
             "vscode_has_wayland": self.vscode_has_wayland,
             "flatpak_installed": self.flatpak_installed,

@@ -411,6 +411,23 @@ class CrispdeskTests(unittest.TestCase):
             snap2 = self._make_probe(root, home, os_release="ID=ubuntu\n", desktop="GNOME", session="wayland").collect()
             self.assertNotIn("CD023", {f.code for f in run_diagnostics(snap2)})
 
+    def test_v090_cd024_broken_fontconfig_xml_and_cd025_qt_env_conflict(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "root"
+            home = Path(tmp) / "home"
+            fc_dir = home / ".config/fontconfig"
+            fc_dir.mkdir(parents=True)
+            (fc_dir / "fonts.conf").write_text("<fontconfig><match><unclosed></fontconfig>", encoding="utf-8")
+            (home / ".config/environment.d").mkdir(parents=True)
+            (home / ".config/environment.d/qt.conf").write_text(
+                "QT_SCALE_FACTOR=1.5\nQT_AUTO_SCREEN_SCALE_FACTOR=1\n",
+                encoding="utf-8",
+            )
+            snap = self._make_probe(root, home, os_release="ID=ubuntu\n", desktop="KDE", session="wayland").collect()
+            codes = {f.code for f in run_diagnostics(snap)}
+            self.assertIn("CD024", codes)
+            self.assertIn("CD025", codes)
+
 
 if __name__ == "__main__":
     unittest.main()
