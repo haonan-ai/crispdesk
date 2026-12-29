@@ -662,6 +662,29 @@ def run_diagnostics(snapshot: DisplaySnapshot) -> list[Finding]:
             )
         )
 
+    # CD026: JetBrains IDEs / Android Studio on Wayland HiDPI without -Dawt.toolkit.name=WLToolkit
+    if is_wayland and snapshot.is_hidpi_setup and snapshot.jetbrains_detected and not snapshot.jetbrains_has_wltoolkit:
+        findings.append(
+            Finding(
+                code="CD026",
+                severity="WARN",
+                title_en="JetBrains IDE / Android Studio detected on Wayland HiDPI without `-Dawt.toolkit.name=WLToolkit`",
+                title_zh="检测到 JetBrains IDE / Android Studio 在 Wayland 高分屏下未开启原生 `-Dawt.toolkit.name=WLToolkit`",
+                detail_en=(
+                    "JetBrains IDEs default to XWayland, causing blurry fonts and blurry editor UI under fractional scaling. "
+                    "JBR 21+ supports native Wayland rendering via `-Dawt.toolkit.name=WLToolkit`."
+                ),
+                detail_zh=(
+                    "JetBrains 全家桶与 Android Studio 默认走 XWayland，在分数缩放下编辑器字体发糊；"
+                    "JBR 21+ 原生支持 Wayland 后端，添加 `-Dawt.toolkit.name=WLToolkit` 后字体瞬间锐利。"
+                ),
+                suggestion_en="In your IDE open Help -> Edit Custom VM Options, add `-Dawt.toolkit.name=WLToolkit`, and restart.",
+                suggestion_zh="在 IDE 内打开 Help -> Edit Custom VM Options，追加一行 `-Dawt.toolkit.name=WLToolkit` 并重启。",
+                auto_fixable=False,
+                category="apps",
+            )
+        )
+
     if not findings:
         findings.append(
             Finding(

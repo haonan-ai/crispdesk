@@ -566,6 +566,7 @@ class DisplayProbe:
         apps = self._detect_apps(flags_conf)
         fp_installed, fp_fc, fp_ozone = self._detect_flatpak()
         steam_installed = self._detect_steam()
+        jb_detected, jb_wl = self._detect_jetbrains_wayland(apps)
 
         return DisplaySnapshot(
             os_id=os_id,
@@ -602,5 +603,33 @@ class DisplayProbe:
             flatpak_has_fontconfig_ro=fp_fc,
             flatpak_has_ozone_hint=fp_ozone,
             steam_installed=steam_installed,
+            jetbrains_detected=jb_detected,
+            jetbrains_has_wltoolkit=jb_wl,
             home_dir=self.home_dir,
         )
+
+    def _detect_jetbrains_wayland(self, apps: list[DesktopAppInfo]) -> tuple[bool, bool]:
+        """Detect JetBrains / Android Studio configs and whether -Dawt.toolkit.name=WLToolkit is enabled."""
+        detected = any(a.category == "jetbrains" for a in apps)
+        has_wl = False
+        roots = [self.home_dir / ".config/JetBrains", self.home_dir / ".config/Google"]
+        for root in roots:
+            if not root.is_dir():
+                continue
+            try:
+                for sub in sorted(root.iterdir()):
+                    if not sub.is_dir():
+                        continue
+                    if root.name == "Google" and not sub.name.lower().startswith("androidstudio"):
+                        continue
+                    detected = True
+                    for vm in sub.glob("*.vmoptions"):
+                        try:
+                            txt = vm.read_text(encoding="utf-8", errors="ignore")
+                        except OSError:
+                            continue
+                        if "-Dawt.toolkit.name=WLToolkit" in txt:
+                            has_wl = True
+            except OSError:
+                continue
+        return detected, has_wl

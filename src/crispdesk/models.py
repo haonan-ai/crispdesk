@@ -85,6 +85,8 @@ class DisplaySnapshot:
     flatpak_has_fontconfig_ro: bool = False
     flatpak_has_ozone_hint: bool = False
     steam_installed: bool = False
+    jetbrains_detected: bool = False
+    jetbrains_has_wltoolkit: bool = False
     home_dir: Path = field(default_factory=Path.home)
 
     @property
@@ -135,6 +137,8 @@ class DisplaySnapshot:
             "flatpak_has_fontconfig_ro": self.flatpak_has_fontconfig_ro,
             "flatpak_has_ozone_hint": self.flatpak_has_ozone_hint,
             "steam_installed": self.steam_installed,
+            "jetbrains_detected": self.jetbrains_detected,
+            "jetbrains_has_wltoolkit": self.jetbrains_has_wltoolkit,
             "installed_apps": [
                 {
                     "app_id": a.app_id,

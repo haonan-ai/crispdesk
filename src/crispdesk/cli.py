@@ -10,6 +10,7 @@ from pathlib import Path
 
 from crispdesk import __version__
 from crispdesk.backup import list_snapshots, restore_snapshot
+from crispdesk.calc import calculate_hidpi, render_calc_report
 from crispdesk.doctor import render_doctor_html, render_doctor_markdown, render_doctor_report, run_diagnostics
 from crispdesk.fixer import apply_fixes, plan_fixes, render_fix_plan
 from crispdesk.i18n import pick, resolve_lang
@@ -33,7 +34,7 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--lang", choices=("en", "zh"), default=argparse.SUPPRESS, help="Output language (en|zh)")
 
     # 1. doctor
-    p_doc = sub.add_parser("doctor", help="Read-only 23-rule HiDPI scaling & CJK font rendering health check.")
+    p_doc = sub.add_parser("doctor", help="Read-only 26-rule HiDPI scaling & CJK font rendering health check.")
     _add_lang(p_doc)
     p_doc.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
     p_doc.add_argument("--markdown", "--md", action="store_true", help="Emit GitHub-Flavored Markdown table (great for issues/forums)")
@@ -66,6 +67,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_rest.add_argument("snapshot_id", nargs="?", default="latest", help="Snapshot ID or 'latest' (default: latest)")
     p_rest.add_argument("--list", action="store_true", help="List available backup snapshots")
     p_rest.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
+
+    # 5. calc
+    p_calc = sub.add_parser("calc", help="Calculate physical PPI & optimal Linux integer/fractional HiDPI scaling.")
+    _add_lang(p_calc)
+    p_calc.add_argument("resolution", help="Physical monitor resolution, e.g. 3840x2160 or 2880x1800")
+    p_calc.add_argument("inches", type=float, help="Monitor diagonal size in inches, e.g. 27 or 14")
+    p_calc.add_argument("--de", choices=("gnome", "kde", "hyprland", "sway", "x11"), default="gnome", help="Target desktop environment")
+    p_calc.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
 
     return parser
 
@@ -172,6 +181,14 @@ def main(argv: list[str] | None = None) -> int:
             )
             if args.open_browser:
                 webbrowser.open(out_path.resolve().as_uri())
+            return 0
+
+        if args.command == "calc":
+            calc_res = calculate_hidpi(args.resolution, args.inches, de=args.de)
+            if args.json:
+                print(json.dumps(calc_res.to_dict(), indent=2, ensure_ascii=False))
+            else:
+                print(render_calc_report(calc_res, lang=lang))
             return 0
 
         if args.command == "restore":

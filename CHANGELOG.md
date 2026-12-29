@@ -2,6 +2,12 @@
 
 All notable changes to `crispdesk` will be documented in this file.
 
+## [0.10.0] - 2026-12-29
+
+### Added
+- **Physical PPI & optimal Linux HiDPI scaling calculator (`crispdesk calc <WIDTHxHEIGHT> <INCHES> [--de gnome|kde|hyprland|sway|x11] [--json]`)**: Computes exact monitor PPI, compares 100%–250% logical resolutions and effective PPIs, prefers blur-free integer scaling when close to target, and emits DE-specific fractional vs integer `text-scaling-factor` guidance.
+- **JetBrains IDE / Android Studio Wayland `WLToolkit` check (`CD026`)**: Scans `~/.config/JetBrains/*/*.vmoptions` and Android Studio VM options on Wayland HiDPI displays, warning when `-Dawt.toolkit.name=WLToolkit` is missing (eliminating XWayland fractional blur in IntelliJ/PyCharm/CLion/WebStorm).
+
 ## [0.9.0] - 2026-12-28
 
 ### Added
