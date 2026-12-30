@@ -87,6 +87,7 @@ class DisplaySnapshot:
     steam_installed: bool = False
     jetbrains_detected: bool = False
     jetbrains_has_wltoolkit: bool = False
+    gtk_ini_hinting_issues: tuple[str, ...] = ()
     home_dir: Path = field(default_factory=Path.home)
 
     @property
@@ -139,6 +140,7 @@ class DisplaySnapshot:
             "steam_installed": self.steam_installed,
             "jetbrains_detected": self.jetbrains_detected,
             "jetbrains_has_wltoolkit": self.jetbrains_has_wltoolkit,
+            "gtk_ini_hinting_issues": list(self.gtk_ini_hinting_issues),
             "installed_apps": [
                 {
                     "app_id": a.app_id,

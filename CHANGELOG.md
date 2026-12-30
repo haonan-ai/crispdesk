@@ -2,6 +2,12 @@
 
 All notable changes to `crispdesk` will be documented in this file.
 
+## [0.11.0] - 2026-12-30
+
+### Added
+- **GNOME Wayland + Fcitx5 + Electron Wayland Ozone trade-off check (`CD027`)**: Cross-checks `ELECTRON_OZONE_PLATFORM_HINT=auto` / Wayland `*-flags.conf` against Fcitx5 on GNOME Wayland (where Mutter lacks `zwp_input_method_v2`), alerting users to the candidate-box positioning trade-off with concrete options (`ibus-rime` vs XWayland + `xwayland-native-scaling`).
+- **Non-GNOME GTK3/GTK4 `settings.ini` CJK font hinting/antialiasing check (`CD028`)**: Inspects `~/.config/gtk-3.0/settings.ini` and `~/.config/gtk-4.0/settings.ini` on KDE/Hyprland/Sway/XFCE for `gtk-xft-hintstyle=hintfull` or `gtk-xft-antialias=0`, guiding users to crisp `hintslight` + `antialias=1`.
+
 ## [0.10.0] - 2026-12-29
 
 ### Added

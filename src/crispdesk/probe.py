@@ -567,6 +567,7 @@ class DisplayProbe:
         fp_installed, fp_fc, fp_ozone = self._detect_flatpak()
         steam_installed = self._detect_steam()
         jb_detected, jb_wl = self._detect_jetbrains_wayland(apps)
+        gtk_ini_issues = self._detect_gtk_ini_hinting_issues()
 
         return DisplaySnapshot(
             os_id=os_id,
@@ -605,8 +606,33 @@ class DisplayProbe:
             steam_installed=steam_installed,
             jetbrains_detected=jb_detected,
             jetbrains_has_wltoolkit=jb_wl,
+            gtk_ini_hinting_issues=gtk_ini_issues,
             home_dir=self.home_dir,
         )
+
+    def _detect_gtk_ini_hinting_issues(self) -> tuple[str, ...]:
+        """Check ~/.config/gtk-{3,4}.0/settings.ini for aggressive hintfull or disabled antialiasing."""
+        issues: list[str] = []
+        for rel in (".config/gtk-3.0/settings.ini", ".config/gtk-4.0/settings.ini"):
+            p = self.home_dir / rel
+            if not p.is_file():
+                continue
+            try:
+                text = p.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            for line in text.splitlines():
+                stripped = line.strip()
+                if not stripped or stripped.startswith(("#", ";")) or "=" not in stripped:
+                    continue
+                k, v = stripped.split("=", 1)
+                k = k.strip().lower()
+                v = v.strip().lower()
+                if k == "gtk-xft-hintstyle" and v == "hintfull":
+                    issues.append(f"{rel}: gtk-xft-hintstyle=hintfull")
+                elif k == "gtk-xft-antialias" and v in {"0", "false"}:
+                    issues.append(f"{rel}: gtk-xft-antialias={v}")
+        return tuple(issues)
 
     def _detect_jetbrains_wayland(self, apps: list[DesktopAppInfo]) -> tuple[bool, bool]:
         """Detect JetBrains / Android Studio configs and whether -Dawt.toolkit.name=WLToolkit is enabled."""

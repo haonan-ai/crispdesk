@@ -685,6 +685,70 @@ def run_diagnostics(snapshot: DisplaySnapshot) -> list[Finding]:
             )
         )
 
+    # CD027: GNOME Wayland + Fcitx5 + Electron/Chromium Wayland Ozone IME trade-off awareness
+    im_vals = " ".join(
+        snapshot.env_vars.get(k, "").lower()
+        for k in ("XMODIFIERS", "GTK_IM_MODULE", "QT_IM_MODULE")
+    )
+    uses_fcitx = "fcitx" in im_vals
+    has_ozone_wl = (
+        snapshot.env_vars.get("ELECTRON_OZONE_PLATFORM_HINT", "").strip().lower() in {"auto", "wayland"}
+        or any(
+            "--ozone-platform=wayland" in txt or "--ozone-platform-hint=auto" in txt
+            for txt in snapshot.flags_conf_files.values()
+        )
+    )
+    if snapshot.desktop == "gnome" and is_wayland and uses_fcitx and has_ozone_wl:
+        findings.append(
+            Finding(
+                code="CD027",
+                severity="INFO",
+                title_en="GNOME Wayland + Fcitx5 with native Wayland Electron/Chromium flags (candidate box trade-off)",
+                title_zh="检测到 GNOME Wayland + Fcitx5 同时启用了 Electron/Chromium 原生 Wayland 标志（候选框定位权衡）",
+                detail_en=(
+                    "Native Wayland Ozone fixes HiDPI blur in Electron/Chromium apps, but GNOME Mutter does not expose "
+                    "`zwp_input_method_v2` to Fcitx5 — so CJK candidate popups may misalign or fail in Chrome/VS Code."
+                ),
+                detail_zh=(
+                    "原生 Wayland Ozone 能彻底消除 Electron/Chromium 高分屏发糊，但 GNOME Mutter 暂未对 Fcitx5 开放 "
+                    "`zwp_input_method_v2`，会导致 Chrome / VS Code 中文候选框跑偏或无法跟随光标。"
+                ),
+                suggestion_en=(
+                    "For both sharp HiDPI and native CJK IME on GNOME Wayland, either switch to `ibus-rime` (via `imedoc`), "
+                    "or keep Electron on XWayland with GNOME `xwayland-native-scaling` enabled."
+                ),
+                suggestion_zh=(
+                    "在 GNOME Wayland 下若想同时兼顾高分屏锐利与中文候选框跟随，建议改用 `ibus-rime`（可用 `imedoc` 一键配置），"
+                    "或让 Electron 走 XWayland 并开启 GNOME 的 `xwayland-native-scaling`。"
+                ),
+                auto_fixable=False,
+                category="apps",
+            )
+        )
+
+    # CD028: Non-GNOME GTK3/GTK4 settings.ini using hintfull or disabled antialiasing
+    if snapshot.desktop != "gnome" and snapshot.gtk_ini_hinting_issues:
+        joined = "; ".join(snapshot.gtk_ini_hinting_issues)
+        findings.append(
+            Finding(
+                code="CD028",
+                severity="WARN",
+                title_en=f"GTK3/GTK4 `settings.ini` degrades CJK font rendering ({joined})",
+                title_zh=f"GTK3/GTK4 `settings.ini` 字体提示/抗锯齿配置劣化中文字体清晰度（{joined}）",
+                detail_en=(
+                    "Aggressive `gtk-xft-hintstyle=hintfull` distorts CJK stroke weights (especially on HiDPI), "
+                    "and `gtk-xft-antialias=0` makes all GTK3/GTK4 text jagged."
+                ),
+                detail_zh=(
+                    "`gtk-xft-hintstyle=hintfull` 会强行对齐像素网格导致中文字形笔画粗细不均，而 `gtk-xft-antialias=0` 会令 GTK 应用文字锯齿严重。"
+                ),
+                suggestion_en="Set `gtk-xft-antialias=1` and `gtk-xft-hintstyle=hintslight` in `~/.config/gtk-3.0/settings.ini` and `~/.config/gtk-4.0/settings.ini`.",
+                suggestion_zh="建议在 `~/.config/gtk-3.0/settings.ini` 与 `~/.config/gtk-4.0/settings.ini` 中改为 `gtk-xft-antialias=1` 与 `gtk-xft-hintstyle=hintslight`。",
+                auto_fixable=False,
+                category="fonts",
+            )
+        )
+
     if not findings:
         findings.append(
             Finding(
