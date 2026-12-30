@@ -25,21 +25,21 @@ Two things push newcomers away from Linux desktops on day 1: broken CJK input (s
 2. **Japanese Kanji glyph hijack on Chinese text**: On fresh Ubuntu 24.04 / Arch / Fedora with `LANG=en_US.UTF-8`, `fc-match -s "sans-serif"` falls back to **`Noto Sans CJK JP`** before `Noto Sans CJK SC`—rendering common Simplified Chinese characters (`直 骨 复 关 门`) as mismatched Japanese variants.
 3. **Pixelated embedded bitmaps, bad hinting, & Flatpak isolation**: Outdated tutorials ask you to manually edit 6 files across `gsettings`, `environment.d`, `argv.json`, `fonts.conf`, and `flatpak override` with no easy rollback.
 
-`crispdesk` checks all 21 failure modes in 1 second (`doctor`), previews exact diffs (`fix --dry-run`), fixes everything cleanly in user space (`fix`), generates an offline visual check card (`preview`), and rolls back byte-for-byte with SHA-256 verification (`restore latest`).
+`crispdesk` checks all **28 failure modes (`CD001`–`CD028`, across 28 tracked apps)** in 1 second (`doctor` / `doctor --html`), calculates ideal integer/fractional scaling & DPI (`calc`), previews exact diffs (`fix --dry-run`), fixes everything cleanly in user space (`fix`), generates an offline visual check card (`preview`), and rolls back byte-for-byte with SHA-256 verification (`restore latest`).
 
 ---
 
 ## QuickStart (≤ 3 Commands)
 
 ```bash
-# 1. Read-only 21-rule health check (touches nothing)
+# 1. Read-only 28-rule health check (touches nothing; add --html report.html for offline dashboard)
 uvx crispdesk doctor
 
 # 2. Preview exact file diffs & gsettings commands, then apply safely
 uvx crispdesk fix --dry-run
 uvx crispdesk fix
 
-# 3. Open offline browser visual sharpness & JP-vs-SC glyph check card
+# 3. Open offline browser visual sharpness & JP-vs-SC glyph check card (or run `uvx crispdesk calc 3840x2160 27`)
 uvx crispdesk preview --open
 
 # Undo everything byte-for-byte anytime
@@ -96,8 +96,8 @@ uvx --from git+https://github.com/haonan-ai/crispdesk crispdesk doctor
 
 ## Linux Desktop Day-1 Companion Tools
 
-- **[`imedoc`](https://github.com/haonan-ai/imedoc)** — Zero-dependency Linux CJK input method doctor (20 rules across `apt`/`pacman`/`dnf`/`zypper`), one-command Fcitx5/IBus + Rime setup, 28-app compatibility fixer, and SHA-256 rollback.
-- **[`dualbootdoc`](https://github.com/haonan-ai/dualbootdoc)** — Zero-dependency Windows + Linux dual-boot & laptop sleep/wake health doctor (14 rules: 8h clock drift, NTFS Fast Startup lock, BitLocker, GRUB/`systemd-boot`, Bluetooth re-pair, `s2idle`) + safe Windows `.reg` generator.
+- **[`imedoc`](https://github.com/haonan-ai/imedoc)** — Zero-dependency Linux CJK input method doctor (27 rules across `apt`/`pacman`/`dnf`/`rpm-ostree`/`zypper`), composable Fcitx5/IBus + Rime setup & local Web UI (`imedoc ui`), 34-app compatibility fixer, and SHA-256 rollback.
+- **[`dualbootdoc`](https://github.com/haonan-ai/dualbootdoc)** — Zero-dependency Windows + Linux dual-boot & laptop sleep/wake health doctor (25 read-only rules: 8h clock drift, NTFS Fast Startup lock, BitLocker, GRUB/`systemd-boot`/UEFI `BootOrder`, Bluetooth re-pair, `s2idle`/NVIDIA suspend) + safe Windows `.reg` generator.
 
 ## License
 
