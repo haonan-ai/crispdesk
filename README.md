@@ -25,15 +25,16 @@ Two things push newcomers away from Linux desktops on day 1: broken CJK input (s
 2. **Japanese Kanji glyph hijack on Chinese text**: On fresh Ubuntu 24.04 / Arch / Fedora with `LANG=en_US.UTF-8`, `fc-match -s "sans-serif"` falls back to **`Noto Sans CJK JP`** before `Noto Sans CJK SC`—rendering common Simplified Chinese characters (`直 骨 复 关 门`) as mismatched Japanese variants.
 3. **Pixelated embedded bitmaps, bad hinting, & Flatpak isolation**: Outdated tutorials ask you to manually edit 6 files across `gsettings`, `environment.d`, `argv.json`, `fonts.conf`, and `flatpak override` with no easy rollback.
 
-`crispdesk` checks all **28 failure modes (`CD001`–`CD028`, across 28 tracked apps)** in 1 second (`doctor` / `doctor --html`), calculates ideal integer/fractional scaling & DPI (`calc`), previews exact diffs (`fix --dry-run`), fixes everything cleanly in user space (`fix`), generates an offline visual check card (`preview`), and rolls back byte-for-byte with SHA-256 verification (`restore latest`).
+`crispdesk` checks all **30 failure modes (`CD001`–`CD030`, across 28 tracked apps)** in 1 second (`doctor` / `doctor --html`), launches an interactive strict-CSP local Web UI (`crispdesk ui`), calculates ideal integer/fractional scaling & DPI (`calc`), previews exact diffs (`fix --dry-run`), fixes everything cleanly in user space (`fix`), generates an offline visual check card (`preview`), and rolls back byte-for-byte with SHA-256 verification (`restore latest`).
 
 ---
 
 ## QuickStart (≤ 3 Commands)
 
 ```bash
-# 1. Read-only 28-rule health check (touches nothing; add --html report.html for offline dashboard)
+# 1. Read-only 30-rule health check (or launch local Web UI via `uvx crispdesk ui`)
 uvx crispdesk doctor
+uvx crispdesk ui
 
 # 2. Preview exact file diffs & gsettings commands, then apply safely
 uvx crispdesk fix --dry-run
