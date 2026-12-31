@@ -749,6 +749,78 @@ def run_diagnostics(snapshot: DisplaySnapshot) -> list[Finding]:
             )
         )
 
+    # CD029: Missing color emoji font (emoji resolves to monochrome text/symbol font -> tofu boxes)
+    emoji_match = snapshot.font_matches.get("emoji")
+    if emoji_match is not None and emoji_match.family:
+        fam_low = emoji_match.family.lower()
+        color_emoji_tokens = ("emoji", "twemoji", "joypixels", "blobmoji", "openmoji", "emojione")
+        if not any(tok in fam_low for tok in color_emoji_tokens):
+            install_cmd = {
+                "apt": "sudo apt install fonts-noto-color-emoji",
+                "pacman": "sudo pacman -S noto-fonts-emoji",
+                "dnf": "sudo dnf install google-noto-emoji-color-fonts",
+                "zypper": "sudo zypper install noto-coloremoji-fonts",
+            }.get(snapshot.pkg_manager, "sudo apt install fonts-noto-color-emoji")
+            findings.append(
+                Finding(
+                    code="CD029",
+                    severity="INFO",
+                    title_en=f"Color emoji fallback resolves to non-emoji font `{emoji_match.family}`",
+                    title_zh=f"彩色 Emoji 字体回退到了普通字体 `{emoji_match.family}`（易出现黑白符号或方框）",
+                    detail_en=(
+                        f"`fc-match emoji` resolved to `{emoji_match.family}` instead of a dedicated color emoji font "
+                        "(e.g. Noto Color Emoji / Twemoji). Terminal UIs, browsers, and editors may render monochrome outlines or tofu boxes."
+                    ),
+                    detail_zh=(
+                        f"`fc-match emoji` 当前匹配到了 `{emoji_match.family}` 而非彩色 Emoji 字体（如 Noto Color Emoji）。"
+                        "终端、VS Code 和浏览器里的图标与表情常会退化成黑白线框或乱码方框。"
+                    ),
+                    suggestion_en=f"Install a color emoji font and refresh font cache: `{install_cmd} && fc-cache -f`.",
+                    suggestion_zh=f"安装彩色 Emoji 字体并刷新缓存：`{install_cmd} && fc-cache -f`。",
+                    auto_fixable=False,
+                    category="fonts",
+                )
+            )
+
+    # CD030: Deprecated --enable-features=UseOzonePlatform in *-flags.conf OR ELECTRON_OZONE_PLATFORM_HINT=x11 on non-GNOME Wayland
+    deprecated_flag_files = sorted(
+        fname
+        for fname, txt in snapshot.flags_conf_files.items()
+        if any(
+            not ln.strip().startswith("#") and "UseOzonePlatform" in ln
+            for ln in txt.splitlines()
+        )
+    )
+    forced_x11_hint = (
+        snapshot.session_type == "wayland"
+        and snapshot.desktop in {"kde", "hyprland", "sway"}
+        and snapshot.env_vars.get("ELECTRON_OZONE_PLATFORM_HINT", "").strip().lower() == "x11"
+    )
+    if deprecated_flag_files or forced_x11_hint:
+        reasons_en: list[str] = []
+        reasons_zh: list[str] = []
+        if deprecated_flag_files:
+            joined = ", ".join(deprecated_flag_files)
+            reasons_en.append(f"deprecated `--enable-features=UseOzonePlatform` found in {joined}")
+            reasons_zh.append(f"{joined} 中存在已废弃的 `--enable-features=UseOzonePlatform`")
+        if forced_x11_hint:
+            reasons_en.append(f"`ELECTRON_OZONE_PLATFORM_HINT=x11` is forcing Electron apps onto blurry XWayland under {snapshot.desktop} Wayland")
+            reasons_zh.append(f"`ELECTRON_OZONE_PLATFORM_HINT=x11` 正在 {snapshot.desktop} Wayland 下强迫 Electron 应用走发糊的 XWayland")
+        findings.append(
+            Finding(
+                code="CD030",
+                severity="WARN",
+                title_en="Legacy or X11-forcing Electron/Chromium Ozone configuration detected",
+                title_zh="检测到已废弃或强行退回 X11 的 Electron/Chromium Ozone 配置",
+                detail_en="; ".join(reasons_en) + ".",
+                detail_zh="；".join(reasons_zh) + "。",
+                suggestion_en="Replace `--enable-features=UseOzonePlatform` with `--ozone-platform-hint=auto` (and set `ELECTRON_OZONE_PLATFORM_HINT=auto` on KDE/Hyprland/Sway Wayland).",
+                suggestion_zh="请将 `--enable-features=UseOzonePlatform` 替换为 `--ozone-platform-hint=auto`（KDE/Hyprland/Sway Wayland 下改为 `ELECTRON_OZONE_PLATFORM_HINT=auto`）。",
+                auto_fixable=False,
+                category="scaling",
+            )
+        )
+
     if not findings:
         findings.append(
             Finding(

@@ -2,6 +2,13 @@
 
 All notable changes to `crispdesk` will be documented in this file.
 
+## [0.12.0] - 2026-12-31
+
+### Added
+- **Zero-dependency local Web UI (`crispdesk ui`)**: Strict-CSP, zero-CDN loopback browser workbench (`127.0.0.1`) combining live Doctor findings, an interactive 1px hairline & CJK JP-vs-SC glyph visual sharpness card, a live PPI & scaling calculator (`/api/calc`), and read-only Fix diff preview & SHA-256 backup viewer (`/api/plan`, `/api/backups`).
+- **`CD029` (Color emoji fallback check)**: Probes `fc-match emoji` and alerts when emoji resolution falls back to a monochrome text/symbol font (e.g. `DejaVu Sans`), with exact distro install commands for Noto Color Emoji.
+- **`CD030` (Deprecated Ozone flag & X11-forcing hint check)**: Flags legacy `--enable-features=UseOzonePlatform` in `~/.config/*-flags.conf` and `ELECTRON_OZONE_PLATFORM_HINT=x11` forcing blurry XWayland on KDE/Hyprland/Sway Wayland.
+
 ## [0.11.0] - 2026-12-30
 
 ### Added

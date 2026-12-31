@@ -16,6 +16,7 @@ from crispdesk.fixer import apply_fixes, plan_fixes, render_fix_plan
 from crispdesk.i18n import pick, resolve_lang
 from crispdesk.preview import write_preview_html
 from crispdesk.probe import DisplayProbe
+from crispdesk.webui import create_server as create_webui_server
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -75,6 +76,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_calc.add_argument("inches", type=float, help="Monitor diagonal size in inches, e.g. 27 or 14")
     p_calc.add_argument("--de", choices=("gnome", "kde", "hyprland", "sway", "x11"), default="gnome", help="Target desktop environment")
     p_calc.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
+
+    # 6. ui
+    p_ui = sub.add_parser("ui", help="Launch zero-dependency local Web UI (diagnostics, visual test card, PPI calculator, fix diff preview).")
+    _add_lang(p_ui)
+    p_ui.add_argument("--host", default="127.0.0.1", help="Loopback bind address (default: 127.0.0.1)")
+    p_ui.add_argument("--port", type=int, default=0, help="Port to listen on (0 = auto ephemeral port)")
+    p_ui.add_argument("--no-open", action="store_true", help="Do not automatically open the browser")
 
     return parser
 
@@ -189,6 +197,27 @@ def main(argv: list[str] | None = None) -> int:
                 print(json.dumps(calc_res.to_dict(), indent=2, ensure_ascii=False))
             else:
                 print(render_calc_report(calc_res, lang=lang))
+            return 0
+
+        if args.command == "ui":
+            srv = create_webui_server(host=args.host, port=args.port, lang=lang)
+            actual_port = srv.server_address[1]
+            url = f"http://{args.host}:{actual_port}"
+            print(
+                pick(
+                    lang,
+                    f"crispdesk v{__version__} local Web UI running at {url} (Ctrl+C to stop)",
+                    f"crispdesk v{__version__} 本地 Web UI 已启动：{url}（按 Ctrl+C 停止）",
+                )
+            )
+            if not args.no_open:
+                webbrowser.open(url)
+            try:
+                srv.serve_forever()
+            except KeyboardInterrupt:
+                print(pick(lang, "\nStopped crispdesk Web UI.", "\n已停止 crispdesk Web UI。"))
+            finally:
+                srv.server_close()
             return 0
 
         if args.command == "restore":

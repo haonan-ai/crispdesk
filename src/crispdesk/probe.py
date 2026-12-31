@@ -340,7 +340,7 @@ class DisplayProbe:
 
     def _detect_fonts(self) -> tuple[dict[str, FontMatchInfo], str, set[str]]:
         matches: dict[str, FontMatchInfo] = {}
-        for q in ("sans-serif", "sans-serif:lang=zh-cn", "serif:lang=zh-cn", "monospace", "Microsoft YaHei", "SimSun"):
+        for q in ("sans-serif", "sans-serif:lang=zh-cn", "serif:lang=zh-cn", "monospace", "Microsoft YaHei", "SimSun", "emoji"):
             rc, out = self.run_cmd(["fc-match", q], None)
             if rc == 0 and out.strip():
                 info = parse_fc_match_line(out.splitlines()[0], q)
