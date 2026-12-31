@@ -449,13 +449,31 @@ def run_diagnostics(snapshot: DisplaySnapshot) -> list[Finding]:
             )
         )
 
-    # CD018: X11 HiDPI display with Xft.dpi stuck at <= 96
+    # CD018: X11 or unscaled-XWayland HiDPI display with missing/mismatched Xft.dpi
+    max_scale = max((m.scale for m in snapshot.monitors if m.scale > 1.01), default=1.0)
+    kwin_low_x = snapshot.kwinrc_text.lower()
+    unscaled_xwayland = is_wayland and (
+        (snapshot.desktop == "gnome" and "xwayland-native-scaling" in snapshot.gnome_experimental_features)
+        or (
+            snapshot.desktop == "hyprland"
+            and "force_zero_scaling" in snapshot.hyprland_conf_text.lower()
+            and "true" in snapshot.hyprland_conf_text.lower()
+        )
+        or (
+            snapshot.desktop == "kde"
+            and (
+                ("allowlegacyx11appscaling=false" in kwin_low_x)
+                or ("[xwayland]" in kwin_low_x and "scale=1" in kwin_low_x and "scale=1." not in kwin_low_x)
+            )
+        )
+    )
     if (
         snapshot.session_type == "x11"
         and snapshot.is_hidpi_setup
         and snapshot.xft_dpi is not None
         and snapshot.xft_dpi <= 96.5
     ):
+        target_dpi = int(round(96 * max_scale)) if max_scale > 1.05 else 144
         findings.append(
             Finding(
                 code="CD018",
@@ -469,12 +487,36 @@ def run_diagnostics(snapshot: DisplaySnapshot) -> list[Finding]:
                 detail_zh=(
                     "读取 Xresources（`Xft.dpi`）的旧版 X11、Emacs、Tk 与 Java 应用不会跟随桌面缩放，在 2K/4K 屏上字号会明显偏小。"
                 ),
-                suggestion_en="Set `Xft.dpi: 144` (150%) or `Xft.dpi: 192` (200%) in `~/.Xresources` and run `xrdb -merge ~/.Xresources`.",
-                suggestion_zh="在 `~/.Xresources` 中写入 `Xft.dpi: 144`（150%）或 `192`（200%），并执行 `xrdb -merge ~/.Xresources`。",
+                suggestion_en=f"Set `Xft.dpi: {target_dpi}` (96 × scale, e.g. 125%→120, 150%→144, 200%→192) in `~/.Xresources` and run `xrdb -merge ~/.Xresources`.",
+                suggestion_zh=f"在 `~/.Xresources` 中写入 `Xft.dpi: {target_dpi}`（按 96×缩放倍率：125%→120、150%→144、200%→192），并执行 `xrdb -merge ~/.Xresources`。",
                 auto_fixable=False,
                 category="scaling",
             )
         )
+    elif unscaled_xwayland and max_scale > 1.05:
+        target_dpi = int(round(96 * max_scale))
+        pct = int(round(max_scale * 100))
+        if snapshot.xft_dpi is None or abs(snapshot.xft_dpi - target_dpi) > 8:
+            cur_str = "unset (96)" if snapshot.xft_dpi is None else f"{snapshot.xft_dpi:g}"
+            findings.append(
+                Finding(
+                    code="CD018",
+                    severity="INFO",
+                    title_en=f"Unscaled XWayland at {pct}% with `Xft.dpi: {cur_str}` (expected ~{target_dpi} in `~/.Xresources`)",
+                    title_zh=f"Wayland 已关闭 XWayland 拉伸缩放（{pct}%），但 `~/.Xresources` 的 `Xft.dpi` 为 `{cur_str}`（推荐 `{target_dpi}`）",
+                    detail_en=(
+                        "Disabling compositor forced XWayland scaling eliminates blur, but legacy X11/XWayland apps "
+                        "(Tk, Emacs, Wine, X11 viewers) rely on `Xft.dpi` (`96 × scale`) to size fonts crisply instead of looking tiny."
+                    ),
+                    detail_zh=(
+                        "关闭合成器强制拉伸缩放后 XWayland 画面不再发糊，但旧版 X11/XWayland 应用需要读取 `~/.Xresources` 中的 `Xft.dpi`（96×倍率，如 125%→120、150%→144）才能同时兼顾清晰与正常字号。"
+                    ),
+                    suggestion_en=f"Add `Xft.dpi: {target_dpi}` to `~/.Xresources` and run `xrdb -merge ~/.Xresources` (or autostart it on login).",
+                    suggestion_zh=f"在 `~/.Xresources` 中加入 `Xft.dpi: {target_dpi}` 并执行 `xrdb -merge ~/.Xresources`（可加进开机自启）。",
+                    auto_fixable=False,
+                    category="scaling",
+                )
+            )
 
     # CD019: Flatpak Electron/Chromium apps ignore host environment.d without Flatpak Ozone override
     if is_wayland and snapshot.flatpak_installed and not snapshot.flatpak_has_ozone_hint:

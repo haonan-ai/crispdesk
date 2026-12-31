@@ -112,6 +112,7 @@ def calculate_hidpi(resolution: str, inches: float, *, de: str = "gnome") -> Cal
         tips_zh.append(
             f"推荐 {pct}% 分数缩放（等效逻辑分辨率 {round(w / best_scale)}×{round(h / best_scale)}，约 {ppi / best_scale:.1f} PPI）。"
         )
+        xft_dpi = int(round(96 * best_scale))
         if de_norm == "gnome":
             tips_en.append(
                 "GNOME Wayland: enable `scale-monitor-framebuffer` + `xwayland-native-scaling` (via `crispdesk fix`), "
@@ -121,14 +122,15 @@ def calculate_hidpi(resolution: str, inches: float, *, de: str = "gnome") -> Cal
                 "GNOME Wayland：运行 `crispdesk fix` 开启 `scale-monitor-framebuffer` + `xwayland-native-scaling`；"
                 f"若想彻底零 XWayland 发糊，也可保持 100% 缩放 + `gsettings set org.gnome.desktop.interface text-scaling-factor {best_scale}`。"
             )
+            tips_en.append(f"Unscaled XWayland apps: set `Xft.dpi: {xft_dpi}` in `~/.Xresources` (`xrdb -merge ~/.Xresources`).")
+            tips_zh.append(f"未拉伸 XWayland 应用：在 `~/.Xresources` 指定 `Xft.dpi: {xft_dpi}` 并运行 `xrdb -merge ~/.Xresources`。")
         elif de_norm == "kde":
-            tips_en.append("KDE Plasma 6 Wayland: set Display Scale to " + f"{pct}% and select 'Apply scaling themselves' for Legacy X11 apps.")
-            tips_zh.append(f"KDE Plasma 6 Wayland：在显示设置中选 {pct}%，并将传统 X11 应用缩放设为「由应用自行缩放」。")
+            tips_en.append("KDE Plasma 6 Wayland: set Display Scale to " + f"{pct}% and select 'Apply scaling themselves' for Legacy X11 apps (with `Xft.dpi: {xft_dpi}` in `~/.Xresources`).")
+            tips_zh.append(f"KDE Plasma 6 Wayland：在显示设置中选 {pct}%，将传统 X11 应用缩放设为「由应用自行缩放」，并在 `~/.Xresources` 配 `Xft.dpi: {xft_dpi}`。")
         elif de_norm == "hyprland":
-            tips_en.append(f"Hyprland: `monitor=, {w}x{h}@auto, auto, {best_scale}` + `xwayland {{ force_zero_scaling = true }}`.")
-            tips_zh.append(f"Hyprland：在 `hyprland.conf` 中配 `monitor=, {w}x{h}@auto, auto, {best_scale}` 并开启 `xwayland {{ force_zero_scaling = true }}`。")
+            tips_en.append(f"Hyprland: `monitor=, {w}x{h}@auto, auto, {best_scale}` + `xwayland {{ force_zero_scaling = true }}` + `Xft.dpi: {xft_dpi}` in `~/.Xresources`.")
+            tips_zh.append(f"Hyprland：在 `hyprland.conf` 配 `monitor=, {w}x{h}@auto, auto, {best_scale}` 与 `xwayland {{ force_zero_scaling = true }}`，并在 `~/.Xresources` 配 `Xft.dpi: {xft_dpi}`。")
         elif de_norm == "x11":
-            xft_dpi = int(round(96 * best_scale))
             tips_en.append(f"X11: set `Xft.dpi: {xft_dpi}` in `~/.Xresources` (and `xrdb -merge ~/.Xresources`).")
             tips_zh.append(f"X11：在 `~/.Xresources` 中设置 `Xft.dpi: {xft_dpi}` 并运行 `xrdb -merge ~/.Xresources`。")
 

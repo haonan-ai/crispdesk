@@ -2,6 +2,11 @@
 
 All notable changes to `crispdesk` will be documented in this file.
 
+## [0.14.0] - 2026-12-31
+
+### Added
+- **Unscaled XWayland `~/.Xresources` `Xft.dpi` scale-matched check (`CD018` + `calc`)**: When compositor-forced XWayland scaling is disabled on Wayland (`xwayland-native-scaling` on GNOME, `force_zero_scaling = true` on Hyprland, or `Apply scaling themselves` on KDE Plasma 6) at fractional HiDPI scaling, `CD018` now checks `Xft.dpi` against `round(96 * scale)` (e.g. `125% -> 120`, `150% -> 144`, `175% -> 168`) and `crispdesk calc` outputs the matching `~/.Xresources` snippet.
+
 ## [0.13.0] - 2026-12-31
 
 ### Added
