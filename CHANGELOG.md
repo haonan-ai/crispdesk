@@ -2,6 +2,12 @@
 
 All notable changes to `crispdesk` will be documented in this file.
 
+## [0.13.0] - 2026-12-31
+
+### Added
+- **Version-aware Chromium 140+ native Wayland default detection**: Probes installed Chromium-family browser versions (`chrome`, `chromium`, `edge`, `brave`, `vivaldi`) and automatically recognizes Chromium M140+ native Wayland `auto` defaults (`major_version`, `native_wayland_default`, `forces_x11` in JSON snapshot), eliminating false-positive `CD003` warnings and redundant `.desktop` overrides on modern browsers while preserving protection for older builds and Electron apps.
+- **`CD031` (Explicit `--ozone-platform*=x11` override check)**: Flags leftover `--ozone-platform=x11` / `--ozone-platform-hint=x11` flags in `.desktop` overrides or `~/.config/*-flags.conf` that still force modern Chromium 140+ / Electron apps back onto blurry XWayland.
+
 ## [0.12.0] - 2026-12-31
 
 ### Added

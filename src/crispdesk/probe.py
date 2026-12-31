@@ -52,6 +52,22 @@ _WAYLAND_FLAG_TOKENS = (
     "ELECTRON_OZONE_PLATFORM_HINT=wayland",
 )
 
+_X11_FORCE_FLAG_TOKENS = (
+    "--ozone-platform=x11",
+    "--ozone-platform-hint=x11",
+    "ELECTRON_OZONE_PLATFORM_HINT=x11",
+)
+
+_CHROMIUM_NATIVE_WAYLAND_MIN_MAJOR = 140
+
+_CHROMIUM_BIN_MAP: dict[str, tuple[str, ...]] = {
+    "chrome": ("google-chrome-stable", "google-chrome"),
+    "chromium": ("chromium", "chromium-browser"),
+    "edge": ("microsoft-edge-stable", "microsoft-edge"),
+    "brave": ("brave-browser", "brave"),
+    "vivaldi": ("vivaldi-stable", "vivaldi"),
+}
+
 _APP_FLAGS_CONF_MAP: dict[str, tuple[str, ...]] = {
     "vscode": ("code-flags.conf", "electron-flags.conf"),
     "cursor": ("cursor-flags.conf", "electron-flags.conf"),
@@ -451,12 +467,20 @@ class DisplayProbe:
                     continue
                 exec_lines = tuple(ln.strip() for ln in txt.splitlines() if ln.strip().startswith("Exec="))
                 has_wl = any(tok in ln for ln in exec_lines for tok in _WAYLAND_FLAG_TOKENS)
-                if not has_wl:
-                    for conf_name in _APP_FLAGS_CONF_MAP.get(app_id, ()):
-                        conf_txt = flags_conf.get(conf_name, "")
-                        if any(tok in conf_txt for tok in _WAYLAND_FLAG_TOKENS):
-                            has_wl = True
-                            break
+                forces_x11 = any(tok in ln for ln in exec_lines for tok in _X11_FORCE_FLAG_TOKENS)
+                for conf_name in _APP_FLAGS_CONF_MAP.get(app_id, ()):
+                    conf_txt = flags_conf.get(conf_name, "")
+                    active_lines = [ln.strip() for ln in conf_txt.splitlines() if ln.strip() and not ln.strip().startswith("#")]
+                    if not has_wl and any(tok in ln for ln in active_lines for tok in _WAYLAND_FLAG_TOKENS):
+                        has_wl = True
+                    if any(tok in ln for ln in active_lines for tok in _X11_FORCE_FLAG_TOKENS):
+                        forces_x11 = True
+                major_ver = self._probe_chromium_major(app_id, exec_lines) if cat == "chromium" else 0
+                native_wl_default = (
+                    cat == "chromium"
+                    and major_ver >= _CHROMIUM_NATIVE_WAYLAND_MIN_MAJOR
+                    and not forces_x11
+                )
                 found.append(
                     DesktopAppInfo(
                         app_id=app_id,
@@ -468,9 +492,38 @@ class DisplayProbe:
                         active_path=active,
                         exec_lines=exec_lines,
                         has_wayland_flag=has_wl,
+                        major_version=major_ver,
+                        native_wayland_default=native_wl_default,
+                        forces_x11=forces_x11,
                     )
                 )
         return found
+
+    def _probe_chromium_major(self, app_id: str, exec_lines: tuple[str, ...]) -> int:
+        candidates: list[str] = []
+        for ln in exec_lines:
+            rhs = ln.split("=", 1)[1].strip() if "=" in ln else ""
+            if not rhs:
+                continue
+            tok = rhs.split()[0].strip('"').strip("'")
+            if tok and tok not in {"env", "/usr/bin/env"} and tok not in candidates:
+                candidates.append(tok)
+        for fb in _CHROMIUM_BIN_MAP.get(app_id, ()):
+            if fb not in candidates:
+                candidates.append(fb)
+        for bin_cmd in candidates:
+            if self.run_cmd is default_run_cmd:
+                if os.path.isabs(bin_cmd):
+                    if not Path(bin_cmd).is_file():
+                        continue
+                elif not shutil.which(bin_cmd):
+                    continue
+            rc, out = self.run_cmd([bin_cmd, "--version"], None)
+            if rc == 0 and out:
+                m = re.search(r"\b(\d{2,3})\.\d+\.\d+", out)
+                if m:
+                    return int(m.group(1))
+        return 0
 
     def _detect_flatpak(self) -> tuple[bool, bool, bool]:
         if self.run_cmd is default_run_cmd and not shutil.which("flatpak"):

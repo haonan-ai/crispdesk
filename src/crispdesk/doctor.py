@@ -102,8 +102,13 @@ def run_diagnostics(snapshot: DisplaySnapshot) -> list[Finding]:
         )
 
     # CD003: Installed Electron/Chromium apps & VS Code missing native Wayland flags
+    # Skip Chromium >= 140 browsers that already default to native Wayland (unless forcing X11).
     blurry_apps = [
-        a for a in snapshot.installed_apps if a.category in {"electron", "chromium"} and not a.has_wayland_flag
+        a
+        for a in snapshot.installed_apps
+        if a.category in {"electron", "chromium"}
+        and not a.has_wayland_flag
+        and not a.native_wayland_default
     ]
     vscode_needs_argv = snapshot.vscode_argv_path is not None and not snapshot.vscode_has_wayland
     if is_wayland and (blurry_apps or vscode_needs_argv):
@@ -818,6 +823,41 @@ def run_diagnostics(snapshot: DisplaySnapshot) -> list[Finding]:
                 suggestion_zh="请将 `--enable-features=UseOzonePlatform` 替换为 `--ozone-platform-hint=auto`（KDE/Hyprland/Sway Wayland 下改为 `ELECTRON_OZONE_PLATFORM_HINT=auto`）。",
                 auto_fixable=False,
                 category="scaling",
+            )
+        )
+
+    # CD031: Explicit --ozone-platform=x11 / --ozone-platform-hint=x11 forcing Chromium/Electron apps onto blurry XWayland
+    x11_forced_apps = [a.display_name for a in snapshot.installed_apps if a.forces_x11]
+    x11_flag_files = sorted(
+        fname
+        for fname, txt in snapshot.flags_conf_files.items()
+        if any(
+            not ln.strip().startswith("#")
+            and ("--ozone-platform=x11" in ln or "--ozone-platform-hint=x11" in ln)
+            for ln in txt.splitlines()
+        )
+    )
+    if is_wayland and (x11_forced_apps or x11_flag_files):
+        parts_en: list[str] = []
+        parts_zh: list[str] = []
+        if x11_forced_apps:
+            parts_en.append(f"app override forcing X11: {', '.join(x11_forced_apps)}")
+            parts_zh.append(f"应用配置强行指定 X11：{', '.join(x11_forced_apps)}")
+        if x11_flag_files:
+            parts_en.append(f"flag file(s) with `--ozone-platform*=x11`: {', '.join(x11_flag_files)}")
+            parts_zh.append(f"配置文件含 `--ozone-platform*=x11`：{', '.join(x11_flag_files)}")
+        findings.append(
+            Finding(
+                code="CD031",
+                severity="WARN",
+                title_en="Explicit X11 Ozone flag overrides native Wayland scaling",
+                title_zh="检测到显式 `--ozone-platform*=x11` 参数正强行禁用原生 Wayland 清晰缩放",
+                detail_en="; ".join(parts_en) + ". Even modern Chromium 140+ / Electron apps become blurry when forced onto XWayland.",
+                detail_zh="；".join(parts_zh) + "。即使新版 Chromium 140+ / Electron 已默认支持 Wayland，显式残留的 X11 参数仍会将其打回发糊的 XWayland。",
+                suggestion_en="Remove `--ozone-platform=x11` / `--ozone-platform-hint=x11` from `*-flags.conf` or `.desktop` overrides so Wayland `auto` takes effect.",
+                suggestion_zh="请移除 `*-flags.conf` 或 `.desktop` 中残留的 `--ozone-platform=x11` / `--ozone-platform-hint=x11`，恢复原生 Wayland 自动选择。",
+                auto_fixable=False,
+                category="apps",
             )
         )
 

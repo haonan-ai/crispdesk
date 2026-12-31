@@ -366,7 +366,7 @@ def plan_fixes(
 
         user_apps_dir = snapshot.home_dir / ".local" / "share" / "applications"
         for app in snapshot.installed_apps:
-            if app.category not in {"electron", "chromium"} or app.has_wayland_flag:
+            if app.category not in {"electron", "chromium"} or app.has_wayland_flag or app.native_wayland_default:
                 continue
             try:
                 src_text = app.active_path.read_text(encoding="utf-8", errors="ignore")

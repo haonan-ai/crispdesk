@@ -47,6 +47,9 @@ class DesktopAppInfo:
     active_path: Path
     exec_lines: tuple[str, ...] = ()
     has_wayland_flag: bool = False
+    major_version: int = 0
+    native_wayland_default: bool = False
+    forces_x11: bool = False
 
 
 @dataclass
@@ -148,6 +151,9 @@ class DisplaySnapshot:
                     "category": a.category,
                     "desktop_filename": a.desktop_filename,
                     "has_wayland_flag": a.has_wayland_flag,
+                    "major_version": a.major_version,
+                    "native_wayland_default": a.native_wayland_default,
+                    "forces_x11": a.forces_x11,
                     "has_user_override": a.user_path is not None,
                 }
                 for a in self.installed_apps
