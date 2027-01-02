@@ -2,6 +2,14 @@
 
 All notable changes to `crispdesk` will be documented in this file.
 
+## [0.15.0] - 2027-01-02
+
+### Added
+- **`CD033`: HiDPI Wayland + Steam/XWayland tiny cursor detector**: Probes `XCURSOR_SIZE` and `~/.Xresources` `Xcursor.size` (`DisplaySnapshot.xcursor_size`) and flags default/tiny (`<=24px`) XWayland cursors on HiDPI Wayland + Steam setups with exact `Xcursor.size` / `XCURSOR_SIZE` / `gamescope` guidance.
+
+### Fixed
+- **Wayland `~/.Xresources` `Xft.dpi` probing**: `DisplayProbe` now reads `~/.Xresources` `Xft.dpi` under Wayland sessions too (previously gated behind `session == "x11"`), preventing false-positive `CD018` warnings after configuring `Xft.dpi` for unscaled XWayland.
+
 ## [0.14.0] - 2026-12-31
 
 ### Added

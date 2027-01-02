@@ -903,6 +903,39 @@ def run_diagnostics(snapshot: DisplaySnapshot) -> list[Finding]:
             )
         )
 
+    # CD033: Wayland HiDPI + Steam/XWayland tiny cursor trap (CD032 reserved for open good-first-issue #1)
+    max_scale = max((m.scale for m in snapshot.monitors), default=1.0)
+    if is_wayland and max_scale >= 1.25 and snapshot.steam_installed:
+        target_cursor = int(round(24 * max_scale))
+        if snapshot.xcursor_size is None or snapshot.xcursor_size <= 24:
+            cur_txt = "unset (24px default)" if snapshot.xcursor_size is None else f"{snapshot.xcursor_size}px"
+            findings.append(
+                Finding(
+                    code="CD033",
+                    severity="INFO",
+                    title_en=f"HiDPI Wayland + Steam detected with tiny XWayland cursor size ({cur_txt})",
+                    title_zh=f"高分屏 Wayland + Steam 下未配置 XWayland 光标尺寸（当前 {cur_txt}），游戏内指针可能极小",
+                    detail_en=(
+                        f"At {int(round(max_scale * 100))}% scaling, Proton/XWayland games often ignore Wayland cursor scaling "
+                        "and render a tiny 24px pointer unless `XCURSOR_SIZE` or `~/.Xresources` `Xcursor.size` is set."
+                    ),
+                    detail_zh=(
+                        f"在 {int(round(max_scale * 100))}% 缩放下，走 XWayland 的 Steam/Proton 游戏常无法继承 Wayland 光标缩放，"
+                        "若未配置 `XCURSOR_SIZE` 或 `~/.Xresources` 的 `Xcursor.size`，游戏内鼠标指针会缩成极小的 24px。"
+                    ),
+                    suggestion_en=(
+                        f"Set `Xcursor.size: {target_cursor}` in `~/.Xresources` (`xrdb -merge ~/.Xresources`) "
+                        f"or launch games with `XCURSOR_SIZE={target_cursor} %command%` (or `gamescope`)."
+                    ),
+                    suggestion_zh=(
+                        f"在 `~/.Xresources` 中添加 `Xcursor.size: {target_cursor}` 并执行 `xrdb -merge ~/.Xresources`，"
+                        f"或在 Steam 启动项设置 `XCURSOR_SIZE={target_cursor} %command%`（或配合 `gamescope`）。"
+                    ),
+                    auto_fixable=False,
+                    category="scaling",
+                )
+            )
+
     if not findings:
         findings.append(
             Finding(

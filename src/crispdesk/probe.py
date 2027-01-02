@@ -325,6 +325,31 @@ class DisplayProbe:
                         pass
         return None
 
+    def _detect_xcursor_size(self, merged_env: dict[str, str]) -> int | None:
+        raw_env = merged_env.get("XCURSOR_SIZE", "").strip()
+        if raw_env.isdigit():
+            val = int(raw_env)
+            if val > 0:
+                return val
+        sources: list[str] = []
+        rc, out = self.run_cmd(["xrdb", "-query"], None)
+        if rc == 0 and out.strip():
+            sources.append(out)
+        xres = self.home_dir / ".Xresources"
+        if xres.is_file():
+            try:
+                sources.append(xres.read_text(encoding="utf-8", errors="ignore"))
+            except OSError:
+                pass
+        for txt in sources:
+            for line in txt.splitlines():
+                m = re.match(r"^\s*Xcursor\.size\s*:\s*([0-9]+)", line)
+                if m:
+                    val = int(m.group(1))
+                    if val > 0:
+                        return val
+        return None
+
     def _detect_env_d(self) -> dict[str, str]:
         found: dict[str, str] = {}
         files: list[Path] = []
@@ -604,9 +629,10 @@ class DisplayProbe:
         exp_feats, enabled_exts, hinting, aa, text_scale = (
             self._detect_gnome_settings() if desktop == "gnome" else ((), (), "", "", 1.0)
         )
-        xft_dpi = self._detect_xft_dpi() if session == "x11" else None
+        xft_dpi = self._detect_xft_dpi()
         env_d_vars = self._detect_env_d()
         merged_env = {**env_d_vars, **self.env}
+        xcursor_size = self._detect_xcursor_size(merged_env)
         font_matches, en_cjk, installed_fonts = self._detect_fonts()
         fc_files, fc_text, fc_errors = self._detect_user_fontconfig()
         flags_conf = self._detect_flags_conf_files()
@@ -637,6 +663,7 @@ class DisplayProbe:
             gnome_font_antialiasing=aa,
             gnome_text_scaling_factor=text_scale,
             xft_dpi=xft_dpi,
+            xcursor_size=xcursor_size,
             env_vars=merged_env,
             env_d_vars=env_d_vars,
             font_matches=font_matches,
